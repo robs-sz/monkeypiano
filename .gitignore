@@ -1,0 +1,11 @@
+node_modules
+dist
+test-results
+playwright-report
+*.local
+.DS_Store
+.tanstack
+*.tsbuildinfo
+.taste-skill
+.claude
+.remember

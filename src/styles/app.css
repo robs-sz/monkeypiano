@@ -1,0 +1,1099 @@
+/*
+ * Monkeypiano. One text face (Instrument Sans) and one figure face (JetBrains Mono, for
+ * timers, scores and note names: the Monkeytype nod). Type scale 12 / 14 / 16 / 24, figures
+ * up to 40. Every theme: one ground, one ink, one accent; text greys at 4.5:1 or better.
+ */
+
+/* ---------- themes ---------- */
+:root,
+[data-theme='midnight'] {
+  --bg: #16181d;
+  --surface: #1f2229; /* panels, the options sheet, segmented tracks */
+  --raise: #2a2e37; /* active segment, white keys, table rules */
+  --text: #e3e5ea;
+  --sub: #969cab; /* secondary text: 6.0:1 on --bg, 5.4:1 on --surface */
+  --dim: #5d6372; /* non-text marks only: outlines, the next-line preview */
+  --main: #e2b714;
+  --correct: #7fbf7f;
+  --error: #ec6b75;
+  --staff: #a3a9b6;
+  --key-white: #e8e9ec; /* keys in the test's range */
+  --key-ink: #3a3d45; /* labels on those keys */
+  --key-off: #2a2e37; /* keys outside the range */
+  --key-gap: #16181d; /* between white keys */
+  --key-black: #0f1014;
+  color-scheme: dark;
+}
+[data-theme='ivory'] {
+  --bg: #f3f3f0;
+  --surface: #e9e9e5;
+  --raise: #dcdcd7;
+  --text: #1c1c1a;
+  --sub: #5c5c57;
+  --dim: #a9a9a2;
+  --main: #1f5cc4;
+  --correct: #2f7a3d;
+  --error: #b42a36;
+  --staff: #3d3d3a;
+  --key-white: #ffffff;
+  --key-ink: #4a4a46;
+  --key-off: #4a4a46;
+  --key-gap: #c4c4bd;
+  --key-black: #1c1c1a;
+  color-scheme: light;
+}
+[data-theme='moss'] {
+  --bg: #1b2420;
+  --surface: #222d28;
+  --raise: #2d3a34;
+  --text: #dfe8e2;
+  --sub: #93a89d;
+  --dim: #56685f;
+  --main: #9ed36a;
+  --correct: #6fc2b0;
+  --error: #ff7a6b;
+  --staff: #a2b5aa;
+  --key-white: #e4ece7;
+  --key-ink: #34443d;
+  --key-off: #2d3a34;
+  --key-gap: #1b2420;
+  --key-black: #0e1411;
+  color-scheme: dark;
+}
+
+:root {
+  --font: 'Instrument Sans Variable', system-ui, sans-serif;
+  --figures: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --radius: 6px;
+}
+
+/* ---------- base ---------- */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums; /* figures that update or line up must not jitter */
+  transition: background 0.2s, color 0.2s;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.25;
+}
+h1 {
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-size: 16px;
+}
+p {
+  margin: 0;
+}
+a {
+  color: var(--main);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+button,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+:focus-visible {
+  outline: 2px solid var(--main);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+kbd {
+  font-family: var(--figures);
+  font-size: 12px;
+  background: var(--raise);
+  color: var(--text);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+select {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--raise);
+  border-radius: var(--radius);
+  padding: 5px 8px;
+  font-size: 14px;
+}
+.muted {
+  color: var(--sub);
+}
+.center {
+  text-align: center;
+  font-size: 14px;
+}
+.ok {
+  color: var(--correct);
+}
+.err {
+  color: var(--error);
+}
+.num,
+.unit {
+  font-family: var(--figures);
+  font-variant-numeric: tabular-nums;
+}
+.unit {
+  color: var(--sub);
+  font-size: 0.7em;
+}
+
+.app {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 32px;
+  gap: 32px;
+}
+.main {
+  min-width: 0; /* let wide children (the staff, tables) shrink instead of widening the page */
+}
+
+/* ---------- header / footer ---------- */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  min-width: 0;
+}
+.logo {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.logo:hover {
+  text-decoration: none;
+}
+.logo .accent,
+.logo-mark {
+  color: var(--main);
+}
+.nav {
+  display: flex;
+  gap: 20px;
+  flex: 1;
+  font-size: 14px;
+}
+.nav a {
+  color: var(--sub);
+}
+.nav a:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+.nav a[data-status='active'] {
+  color: var(--text);
+}
+.midi-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sub);
+  font-size: 14px;
+  max-width: 260px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.midi-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.midi-status .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sub);
+  flex: none;
+}
+.midi-status.ok .dot {
+  background: var(--correct);
+}
+.midi-status.warn .dot {
+  background: var(--main);
+}
+.midi-status.off .dot {
+  background: var(--error);
+}
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.footer-links a {
+  color: var(--sub);
+}
+.footer-links a:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+.link-button {
+  color: var(--sub);
+  font-size: 14px;
+}
+.link-button:hover {
+  color: var(--text);
+}
+.link-button.danger:hover {
+  color: var(--error);
+}
+
+/* ---------- shared controls ---------- */
+.choice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 2px;
+}
+.opt {
+  color: var(--sub);
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 14px;
+  transition: color 0.12s, background 0.12s;
+}
+.opt:hover {
+  color: var(--text);
+}
+.opt.active {
+  background: var(--raise);
+  color: var(--main);
+}
+.opt:disabled {
+  cursor: not-allowed;
+  text-decoration: line-through;
+  color: var(--sub);
+}
+.opt:disabled:hover {
+  color: var(--sub);
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 10px 18px;
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+.button:hover {
+  background: var(--raise);
+  text-decoration: none;
+}
+.range {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 2px;
+}
+.bpm {
+  color: var(--main);
+  font-family: var(--figures);
+  font-size: 14px;
+  padding: 0 6px;
+}
+input[type='range'] {
+  accent-color: var(--main);
+  width: 200px;
+  max-width: 100%;
+}
+
+/* ---------- test page ---------- */
+.play-page,
+.test-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.title-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.title-row h1 {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--sub);
+  letter-spacing: 0;
+}
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.options-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sub);
+  font-size: 14px;
+  padding: 5px 10px;
+  border-radius: var(--radius);
+}
+.options-toggle:hover,
+.options-toggle.open {
+  color: var(--text);
+  background: var(--surface);
+}
+.title-row h1,
+.quick {
+  transition: opacity 0.3s;
+}
+/* While playing, only the staff and the live figures stay. */
+.status-running .quick,
+.status-running .options,
+.status-running .kb-hint {
+  opacity: 0;
+  pointer-events: none;
+}
+.status-running .title-row h1 {
+  opacity: 0.5;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); /* room for the range presets on one line */
+  gap: 24px 48px;
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 20px 24px;
+}
+.options-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.options-group h2 {
+  font-size: 14px;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+.field {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.field-label {
+  font-size: 14px;
+  color: var(--sub);
+}
+.options .choice {
+  background: var(--bg);
+  justify-self: start;
+}
+.options select {
+  background: var(--bg);
+  justify-self: start;
+}
+
+.live-stats {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  align-items: baseline;
+  font-family: var(--figures);
+  color: var(--main);
+  font-size: 24px;
+  min-height: 36px;
+}
+.live-stats span:not(.progress) {
+  font-size: 16px;
+  color: var(--sub);
+}
+.live-stats .err {
+  color: var(--error) !important;
+}
+.live-stats.ready .progress {
+  opacity: 0.6;
+}
+
+.staff {
+  position: relative;
+  color: var(--staff);
+}
+.staff-line svg {
+  display: block;
+  overflow: visible;
+}
+.staff-next {
+  color: var(--dim);
+  margin-top: -8px;
+}
+.staff-next .mp-name text {
+  fill: var(--dim);
+}
+.staff .caret {
+  fill: var(--main);
+  opacity: 0;
+  fill-opacity: 0.16;
+  transition: x 0.09s ease-out;
+}
+.status-ready .staff .caret {
+  animation: caret-blink 1.1s ease-in-out infinite;
+}
+@keyframes caret-blink {
+  50% {
+    fill-opacity: 0.05;
+  }
+}
+.staff .mp-note {
+  color: var(--text);
+  transition: color 0.08s, opacity 0.15s;
+}
+.staff .mp-note.done {
+  color: var(--correct);
+  opacity: 0.5;
+}
+.staff .mp-note.missed {
+  color: var(--error);
+  opacity: 0.55;
+}
+.staff .mp-note.current {
+  color: var(--main);
+}
+.staff .mp-note.error {
+  animation: note-error 0.35s ease-out;
+}
+@keyframes note-error {
+  0% {
+    color: var(--error);
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    color: var(--error);
+    transform: translateX(-2px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+.staff .mp-name text {
+  /* Explicit: the VexFlow SVG otherwise lends its stroke and font to these. */
+  fill: var(--sub);
+  stroke: none;
+  font-family: var(--figures);
+  font-size: 12px;
+  font-weight: 500;
+}
+.staff .mp-name {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.staff.names-always .mp-name {
+  opacity: 1;
+}
+.staff .mp-name.current text {
+  fill: var(--main);
+}
+.staff .mp-name.reveal {
+  opacity: 1;
+}
+.played-hint {
+  position: absolute;
+  right: 0;
+  top: 0;
+  color: var(--error);
+  font-family: var(--figures);
+  font-size: 14px;
+  opacity: 0;
+}
+.played-hint.show {
+  animation: fade-out 1.2s ease-out;
+}
+@keyframes fade-out {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.hint,
+.kb-hint {
+  text-align: center;
+  color: var(--sub);
+  font-size: 14px;
+  transition: opacity 0.3s;
+}
+
+/* ---------- piano ---------- */
+.piano-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 4px;
+  min-width: 0;
+}
+.piano {
+  position: relative;
+  display: flex;
+  flex: none;
+  height: 92px;
+  user-select: none;
+  touch-action: manipulation;
+}
+.key {
+  position: relative;
+  padding: 0;
+  transition: background 0.25s;
+}
+.key.white {
+  flex: none;
+  background: var(--key-white);
+  border-radius: 0 0 4px 4px;
+  border-right: 2px solid var(--key-gap); /* the gap; a margin would overflow the computed width */
+}
+.key.off {
+  cursor: default;
+}
+.key.white.off {
+  background: var(--key-off);
+}
+.key.white.off .label {
+  /* readable on the dark keys in every theme */
+  color: color-mix(in srgb, var(--key-white) 55%, var(--key-off));
+}
+.key.black {
+  position: absolute;
+  top: 0;
+  height: 60%;
+  background: var(--key-black);
+  border-radius: 0 0 4px 4px;
+  z-index: 1;
+}
+.key.lit {
+  animation: key-lit 0.35s ease-out;
+}
+@keyframes key-lit {
+  0% {
+    background: var(--main);
+  }
+}
+.key.wrong {
+  animation: key-wrong 0.45s ease-out;
+}
+@keyframes key-wrong {
+  0% {
+    background: var(--error);
+  }
+}
+.key .label {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  right: 0;
+  font-family: var(--figures);
+  font-size: 11px;
+  color: var(--key-ink);
+}
+
+.kb-letters {
+  position: relative;
+  height: 22px;
+  margin-top: 6px;
+}
+.kb-letters.two-rows {
+  height: 46px; /* black-key caps above, white-key caps below, like the keys themselves */
+}
+.kb-letters .cap {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  min-width: 20px;
+  padding: 0 5px;
+  text-align: center;
+  font-family: var(--figures);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  border-radius: 4px;
+  background: var(--main);
+  color: var(--bg);
+  border-bottom: 2px solid color-mix(in srgb, var(--main) 65%, #000); /* the keycap's lip */
+}
+.kb-letters .cap.on-black {
+  bottom: 24px;
+  background: var(--raise);
+  color: var(--text);
+  border-bottom-color: color-mix(in srgb, var(--raise) 60%, #000);
+}
+
+/* ---------- pages (results, history, settings) ---------- */
+.page-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 24px;
+}
+.page-head p {
+  font-size: 14px;
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 40px;
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.section > p {
+  font-size: 14px;
+}
+
+/* figures: label above value, values in the figure face */
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+.figure dt {
+  color: var(--sub);
+  font-size: 14px;
+}
+.figure dd {
+  margin: 0;
+  font-family: var(--figures);
+  font-variant-numeric: tabular-nums;
+  font-size: 24px;
+  color: var(--text);
+}
+.figure.lead dd {
+  font-size: 40px;
+  line-height: 1.1;
+  color: var(--main);
+}
+dl {
+  margin: 0;
+}
+
+.results-top {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+}
+.headline {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.chart-wrap {
+  min-width: 0;
+}
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  margin-top: 24px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border-radius: 8px;
+}
+.pb-strip {
+  margin-top: 0;
+}
+.pb-strip .figure dt {
+  font-size: 13px;
+}
+.actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 40px;
+}
+
+/* weak notes: keyboard heatmap + table */
+.weak {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  gap: 32px;
+  align-items: start;
+}
+.heat {
+  position: relative;
+  display: flex;
+  height: 120px;
+}
+.hk {
+  position: relative;
+}
+.heat-wrap {
+  display: flex;
+  min-width: 0;
+}
+.heat {
+  flex: none;
+}
+.hk.white {
+  flex: none;
+  background: var(--key-off);
+  border-radius: 0 0 4px 4px;
+  border-right: 2px solid var(--key-gap);
+}
+.hk.black {
+  position: absolute;
+  top: 0;
+  height: 58%;
+  background: var(--key-black);
+  border-radius: 0 0 3px 3px;
+  z-index: 1;
+}
+.hk-label {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--figures);
+  font-size: 11px;
+  color: color-mix(in srgb, var(--key-white) 55%, var(--key-off));
+}
+.hk.played .hk-label {
+  color: var(--key-ink);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th {
+  text-align: left;
+  color: var(--sub);
+  font-weight: 400;
+  padding: 6px 8px;
+}
+td {
+  padding: 8px;
+  border-top: 1px solid var(--raise);
+}
+th.num,
+td.num {
+  text-align: right;
+}
+th.num {
+  font-family: var(--font); /* headers are words; only the figures take the figure face */
+}
+td.num {
+  font-family: var(--figures);
+}
+.weak-list td:first-child {
+  font-family: var(--figures);
+}
+
+/* ---------- settings ---------- */
+.settings-section {
+  font-size: 16px;
+  margin: 32px 0 4px;
+}
+.setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  padding: 12px 0;
+  align-items: center;
+}
+.setting h3 {
+  font-size: 14px;
+  font-weight: 500;
+}
+.setting p {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.setting-control {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.calibrate {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.calibrate-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.devices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.midi-monitor {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.empty-slot {
+  font-size: 14px;
+  color: var(--sub);
+  padding: 14px 16px;
+  border: 1px dashed var(--raise);
+  border-radius: 8px;
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 48px;
+}
+
+/* ---------- narrow screens ---------- */
+@media (max-width: 860px) {
+  .options {
+    grid-template-columns: 1fr;
+  }
+  .weak {
+    grid-template-columns: 1fr;
+  }
+  .results-top {
+    grid-template-columns: 1fr;
+  }
+  .headline {
+    flex-direction: row;
+    gap: 40px;
+  }
+}
+@media (max-width: 640px) {
+  .app {
+    padding: 16px;
+    gap: 20px;
+  }
+  .header {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 16px;
+  }
+  .nav {
+    order: 1; /* its own row under the logo and the MIDI dot */
+    flex-basis: 100%;
+    gap: 20px;
+  }
+  .key .label {
+    font-size: 9px;
+  }
+  .key.black .label {
+    display: none; /* too narrow for a name */
+  }
+  .midi-label {
+    display: none;
+  }
+  .setting {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .field {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .footer {
+    flex-direction: column;
+  }
+  .piano {
+    height: 72px;
+  }
+  .strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .heat {
+    height: 100px;
+  }
+  .table th:nth-child(3),
+  .table td:nth-child(3),
+  .table th:nth-child(6),
+  .table td:nth-child(6) {
+    display: none;
+  }
+}
+
+/* ---------- songs ---------- */
+.import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 24px 0;
+}
+.import-note {
+  font-size: 14px; /* like the page intro above it */
+}
+.song-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.song-title {
+  font-weight: 500;
+}
+.waterfall-wrap {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  margin-bottom: -16px; /* the bars meet the keys */
+}
+.waterfall-box {
+  flex: none;
+  min-height: 160px;
+  overflow: hidden;
+  /* Drag the bottom-right corner to make it taller or shorter; the height is remembered. */
+  resize: vertical;
+  border-bottom: 2px solid var(--main);
+}
+.waterfall {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.key.white.target {
+  background: color-mix(in srgb, var(--main) 45%, var(--key-white));
+}
+.key.black.target {
+  background: color-mix(in srgb, var(--main) 70%, var(--key-black));
+}
+.song-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 0;
+}
+.song-done h2 {
+  font-family: var(--figures);
+  font-size: 40px;
+  color: var(--main);
+}
+.song-done .actions {
+  display: flex;
+  gap: 12px;
+}
+.key.black .label {
+  bottom: 3px;
+  font-size: 9px;
+  color: var(--key-white);
+}
+.song-text {
+  color: var(--sub);
+  font-size: 14px;
+}
+.song-text summary {
+  cursor: pointer;
+}
+.song-text pre {
+  margin: 8px 0;
+  font-family: var(--figures);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text);
+  white-space: pre-wrap;
+  user-select: text;
+}
+.sections {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.sections .opt.learned:not(.active) {
+  color: var(--correct);
+}
+.song-staff.expanded {
+  /* Drag the bottom-right corner to make it taller or shorter; the height is remembered. */
+  height: 70vh;
+  min-height: 160px;
+  resize: vertical;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 4px;
+}
+.song-staff.expanded .staff-line {
+  opacity: 0.6;
+  transition: opacity 0.3s;
+}
+.song-staff.expanded .staff-line.current-line {
+  opacity: 1;
+}
+.song-staff .mp-note.outside {
+  opacity: 0.35;
+}
+.start-at {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.start-at select {
+  max-width: 220px;
+}
