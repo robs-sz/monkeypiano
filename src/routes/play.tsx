@@ -131,6 +131,17 @@ function PlayPage() {
   const sections = useMemo(() => sectionsOf(steps, song?.bars, search.bars), [steps, song, search.bars])
   const sectionNo = search.section <= sections.length ? search.section : 0
   const section = sectionNo ? sections[sectionNo - 1]! : null
+  // The section tabs scroll sideways on long songs: keep the current one in view.
+  const sectionTabs = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const tabs = sectionTabs.current
+    const active = tabs?.querySelector<HTMLElement>('[aria-checked="true"]')
+    if (!tabs || !active) return
+    const left = active.offsetLeft // the strip is position: relative, its offsetParent
+    if (left < tabs.scrollLeft || left + active.offsetWidth > tabs.scrollLeft + tabs.clientWidth) {
+      tabs.scrollTo({ left: left - tabs.clientWidth / 2 + active.offsetWidth / 2, behavior: 'smooth' })
+    }
+  }, [sectionNo, sections.length])
   const key = section ? sectionBestKey(songKey, search.bars, sectionNo) : songKey
   const playSteps = useMemo(() => (section ? steps.slice(section.from, section.to) : steps), [steps, section])
   // Every note sounding in the section, both hands (the waterfall shows them, the other hand plays them).
@@ -311,7 +322,7 @@ function PlayPage() {
             value={speed}
             onChange={(v) => setSearch({ speed: v })}
           />
-          <div className="choice" role="group" aria-label="show">
+          <div className="choice toggles" role="group" aria-label="show">
             {SHOW.map(({ key: k, label }) => (
               <button
                 key={k}
@@ -352,57 +363,63 @@ function PlayPage() {
       </div>
 
       <div className="sections" data-testid="sections">
-        <div className="choice" role="radiogroup" aria-label="section">
-          {[0, ...sections.map((_, i) => i + 1)].map((n) => {
-            const sec = n ? sections[n - 1]! : null
-            const b = n ? bests[sectionBestKey(songKey, search.bars, n)] : bests[songKey]
-            const learned = n > 0 && b !== undefined && b >= SECTION_PASS
-            const bars = sec ? (sec.firstBar === sec.lastBar ? `bar ${sec.firstBar}` : `bars ${sec.firstBar}–${sec.lastBar}`) : 'whole song'
-            return (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={n === sectionNo}
-                aria-label={n ? `section ${n}` : 'whole song'}
-                title={b === undefined ? bars : `${bars} · best ${b}%`}
-                className={['opt', n === sectionNo && 'active', learned && 'learned'].filter(Boolean).join(' ')}
-                onClick={(e) => {
-                  pickSection({ section: n })
-                  e.currentTarget.blur()
-                }}
-              >
-                {n ? (learned ? `${n} ✓` : n) : 'whole song'}
-              </button>
-            )
-          })}
+        <div className="section-row">
+          <span className="control-label">practise</span>
+          <div className="choice section-tabs" role="radiogroup" aria-label="section" ref={sectionTabs}>
+            {[0, ...sections.map((_, i) => i + 1)].map((n) => {
+              const sec = n ? sections[n - 1]! : null
+              const b = n ? bests[sectionBestKey(songKey, search.bars, n)] : bests[songKey]
+              const learned = n > 0 && b !== undefined && b >= SECTION_PASS
+              const bars = sec ? (sec.firstBar === sec.lastBar ? `bar ${sec.firstBar}` : `bars ${sec.firstBar}–${sec.lastBar}`) : 'whole song'
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  role="radio"
+                  aria-checked={n === sectionNo}
+                  aria-label={n ? `section ${n}` : 'whole song'}
+                  title={b === undefined ? bars : `${bars} · best ${b}%`}
+                  className={['opt', n === sectionNo && 'active', learned && 'learned'].filter(Boolean).join(' ')}
+                  onClick={(e) => {
+                    pickSection({ section: n })
+                    e.currentTarget.blur()
+                  }}
+                >
+                  {n ? (learned ? `${n} ✓` : n) : 'whole song'}
+                </button>
+              )
+            })}
+          </div>
         </div>
-        <label className="start-at">
-          starts at
-          <select
-            data-testid="start-at"
-            value={String(startAt)}
-            onChange={(e) => {
-              setSectionResult(null)
-              setStart.mutate({ id: fullSong!.id, start: Number(e.target.value) })
-              setSearch({ section: 0 })
-              e.currentTarget.blur()
-            }}
-          >
-            {choices.map((c) => (
-              <option key={c.time} value={String(c.time)}>
-                bar {c.bar}
-                {c.preview ? ` · ${c.preview}` : ''}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Choice
-          name="section size"
-          options={SECTION_SIZES.map((v) => ({ value: v, label: v === 1 ? '1 bar' : `${v} bars` }))}
-          value={search.bars}
-          onChange={(v) => pickSection({ bars: v, section: search.section ? 1 : 0 })}
-        />
+        <div className="section-row">
+          <span className="control-label">sections of</span>
+          <Choice
+            name="section size"
+            options={SECTION_SIZES.map((v) => ({ value: v, label: v === 1 ? '1 bar' : `${v} bars` }))}
+            value={search.bars}
+            onChange={(v) => pickSection({ bars: v, section: search.section ? 1 : 0 })}
+          />
+          <label className="start-at">
+            from
+            <select
+              data-testid="start-at"
+              value={String(startAt)}
+              onChange={(e) => {
+                setSectionResult(null)
+                setStart.mutate({ id: fullSong!.id, start: Number(e.target.value) })
+                setSearch({ section: 0 })
+                e.currentTarget.blur()
+              }}
+            >
+              {choices.map((c) => (
+                <option key={c.time} value={String(c.time)}>
+                  bar {c.bar}
+                  {c.preview ? ` · ${c.preview}` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </div>
 
       <div className="live-stats song-stats" data-testid="song-stats">

@@ -130,13 +130,33 @@ kbd {
   padding: 1px 6px;
   border-radius: 4px;
 }
+/* Dropdowns match the segmented controls: same track, same height, a drawn chevron. */
 select {
+  appearance: none;
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--sub) 50%),
+    linear-gradient(135deg, var(--sub) 50%, transparent 50%);
+  background-position:
+    right 13px center,
+    right 9px center;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+  color: var(--text);
+  border: none;
+  border-radius: var(--radius);
+  height: 33px; /* a .choice: 2px track + 4px + 21px line + 4px + 2px */
+  padding: 0 28px 0 12px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+select:hover {
+  background-color: var(--raise);
+}
+select option {
   background: var(--surface);
   color: var(--text);
-  border: 1px solid var(--raise);
-  border-radius: var(--radius);
-  padding: 5px 8px;
-  font-size: 14px;
 }
 .muted {
   color: var(--sub);
@@ -297,6 +317,27 @@ select {
   background: var(--raise);
   color: var(--main);
 }
+/* On/off toggles (several can be on): a check box, so they don't read as one choice. */
+.toggles .opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.toggles .opt::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  border: 1.5px solid currentColor;
+  opacity: 0.7;
+}
+.toggles .opt.active {
+  background: none;
+}
+.toggles .opt.active::before {
+  background: currentColor;
+  opacity: 1;
+}
 .opt:disabled {
   cursor: not-allowed;
   text-decoration: line-through;
@@ -371,6 +412,12 @@ input[type='range'] {
   justify-content: center;
   gap: 8px;
 }
+.quick .button {
+  padding: 6px 16px; /* the height of the controls beside it */
+}
+.quick .button[aria-pressed='true'] {
+  color: var(--main);
+}
 .options-toggle {
   display: inline-flex;
   align-items: center;
@@ -434,7 +481,7 @@ input[type='range'] {
   justify-self: start;
 }
 .options select {
-  background: var(--bg);
+  background-color: var(--bg);
   justify-self: start;
 }
 
@@ -1057,10 +1104,38 @@ td.num {
 }
 .sections {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.section-row {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 8px 12px;
+  max-width: 100%;
+  min-width: 0;
+}
+.control-label {
+  color: var(--sub);
+  font-size: 14px;
+}
+/* Long songs have dozens of sections: one line that scrolls sideways, never a wrapped grid. */
+.section-tabs {
+  position: relative; /* offsetParent for keeping the current tab in view */
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--raise) transparent;
+  overscroll-behavior-x: contain;
+}
+.section-tabs .opt {
+  flex: none;
+  min-width: 32px;
+  font-variant-numeric: tabular-nums;
 }
 .sections .opt.learned:not(.active) {
   color: var(--correct);
@@ -1095,5 +1170,6 @@ td.num {
   font-size: 14px;
 }
 .start-at select {
-  max-width: 220px;
+  max-width: 240px;
+  text-overflow: ellipsis;
 }
