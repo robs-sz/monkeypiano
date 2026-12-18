@@ -22,8 +22,11 @@ npm run dev        # http://localhost:5173
 ```
 
 Open the app in desktop Chrome or Edge (they have Web MIDI), plug in a USB-MIDI keyboard and
-play the highlighted note. Without a keyboard, use `A S D F G H J K`. Everything is stored in
-your browser.
+play the highlighted note. No MIDI keyboard? Play on your computer keyboard: `A S D F G H J K`
+are the white keys from C to C.
+
+There is no account and no server. Your settings, results and imported songs stay in your
+browser.
 
 ## Contributing
 
