@@ -58,13 +58,13 @@ describe('song format', () => {
 describe('bars and sections', () => {
   it('finds bar lines in a voice, joining a pickup to the first bar', () => {
     expect(barsOfVoice('C4 D4 E4 F4 | G4:4 |', 60)).toEqual([0, 4])
-    expect(barsOfVoice('G3 | C4:4 | D4:4', 60)).toEqual([0, 5]) // pickup + bar 1, then bar 2
+    expect(barsOfVoice('G3 | C4:4 | D4:4', 60)).toEqual([0, 5])
   })
 
   it('splits steps into sections of n bars, skipping bars the hand has no notes in', () => {
     const voice = 'C4:4 | D4:4 | r:4 | F4 G4 A4 B4 | C5:4'
     const steps = stepsOf(parseVoice(voice, 'right', 60), 'right')
-    const bars = barsOfVoice(voice, 60) // 0 4 8 12 16
+    const bars = barsOfVoice(voice, 60)
     expect(sectionsOf(steps, bars, 1).map((s) => [s.from, s.to, s.firstBar])).toEqual([
       [0, 1, 1],
       [1, 2, 2],
@@ -87,13 +87,12 @@ describe('bars and sections', () => {
 
   it('imports bar lines from a MIDI file, starting at the bar of the first note', () => {
     const file = new MidiFile()
-    file.header.setTempo(120) // a 4/4 bar is 2 s
+    file.header.setTempo(120)
     file.header.timeSignatures.push({ ticks: 0, timeSignature: [4, 4] })
     file.header.update()
     file.addTrack().addNote({ midi: 60, time: 3, duration: 1 }).addNote({ midi: 62, time: 4.5, duration: 1 })
     const song = songFromMidi(file.toArray().buffer as ArrayBuffer, 'x.mid')
-    expect(song.bars).toEqual([-1, 1]) // bar 2 (2–4 s) holds the first note, which now starts at 0
-  })
+    expect(song.bars).toEqual([-1, 1])})
 })
 
 describe('start point', () => {
@@ -146,7 +145,7 @@ describe('song player', () => {
     expect(s.status).toBe('playing')
     expect(s.wrong).toBe(0)
     s = advance(s, 10)
-    expect(s.position).toBe(0) // waits at step 0
+    expect(s.position).toBe(0)
     s = press(s, 62)
     expect(s.wrong).toBe(1)
     s = press(s, 60)
@@ -154,12 +153,12 @@ describe('song player', () => {
     s = advance(s, 10)
     expect(s.position).toBe(1)
     s = press(s, 64)
-    expect(s.index).toBe(1) // chord: needs 48 too
+    expect(s.index).toBe(1)
     s = press(s, 48)
     s = press(s, 67)
     expect(s.status).toBe('finished')
-    expect(accuracyOf(s)).toBe(75) // 3 hits, 1 wrong
-    expect(s.marks).toEqual(['slip', 'hit', 'hit']) // the wrong key marks step 0 only
+    expect(accuracyOf(s)).toBe(75)
+    expect(s.marks).toEqual(['slip', 'hit', 'hit'])
   })
 
   it('play mode: keeps time, scores offsets and misses steps that pass', () => {
@@ -167,22 +166,22 @@ describe('song player', () => {
     s = advance(s, LEAD_S + 0.05)
     s = press(s, 60)
     expect(s.offsets).toEqual([50])
-    s = advance(s, 0.5) // at 0.55: step 1 (time 1) isn't open yet
+    s = advance(s, 0.5)
     s = press(s, 64)
     expect(s.wrong).toBe(1)
-    s = advance(s, 1 + PLAY_WINDOW_S) // past step 1's window
+    s = advance(s, 1 + PLAY_WINDOW_S)
     expect(s.misses).toBe(1)
     expect(s.index).toBe(2)
     s = advance(s, 5)
     expect(s.status).toBe('finished')
     expect(s.misses).toBe(2)
-    expect(s.marks).toEqual(['hit', 'missed', 'missed']) // the early wrong key fell on step 1, which was then missed
+    expect(s.marks).toEqual(['hit', 'missed', 'missed'])
   })
 
   it('listening: steps pass as played on time, nothing is scored, keys are ignored', () => {
     let s = listen(steps, 'wait')
     expect(s.status).toBe('playing')
-    s = advance(s, LEAD_S + 1) // at 1: steps 0 and 1 have sounded
+    s = advance(s, LEAD_S + 1)
     expect(s.index).toBe(2)
     s = press(s, 99)
     expect(s.wrong).toBe(0)

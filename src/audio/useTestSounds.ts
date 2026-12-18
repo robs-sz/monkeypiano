@@ -6,14 +6,12 @@ import { beatMs } from '../lib/test/engine'
 import { testStore } from '../state/testStore'
 import { playFeedback, playTone, setVolume, startMetronome, unlockAudio } from './audio'
 
-/** Wires the test to sound: played-note tones, feedback, metronome and the Space hint. */
 export function useTestSounds(sound: SoundPrefs, config: TestConfig): void {
   const prefs = useRef(sound)
   prefs.current = sound
 
   useEffect(() => setVolume(sound.volume), [sound.volume])
 
-  // Audio may only start after a user gesture.
   useEffect(() => {
     window.addEventListener('keydown', unlockAudio, true)
     window.addEventListener('pointerdown', unlockAudio, true)
@@ -32,7 +30,6 @@ export function useTestSounds(sound: SoundPrefs, config: TestConfig): void {
     [],
   )
 
-  // Feedback sounds, from store changes (outside React renders).
   useEffect(() => {
     let { correct, errors } = testStore.state
     const sub = testStore.subscribe((s) => {
@@ -46,8 +43,6 @@ export function useTestSounds(sound: SoundPrefs, config: TestConfig): void {
     return () => sub.unsubscribe()
   }, [])
 
-  // Metronome: beat 0 is the first note (rhythm mode: right after the count-in, which clicks
-  // too); clicks run until the test ends or restarts.
   const wantMetronome = config.mode === 'rhythm' || sound.metronome
   const beat = beatMs(config)
   const firstBeat = config.mode === 'rhythm' ? -COUNT_IN_BEATS : 1
@@ -71,7 +66,6 @@ export function useTestSounds(sound: SoundPrefs, config: TestConfig): void {
     }
   }, [wantMetronome, beat, firstBeat])
 
-  // Space: hear the current target (doesn't count as playing it).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'Space' || e.repeat || !prefs.current.hint) return

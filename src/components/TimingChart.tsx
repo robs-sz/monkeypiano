@@ -1,7 +1,6 @@
 import { CartesianGrid, ReferenceArea, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
 import { ON_TIME_MS } from '../lib/test/scoring'
 
-/** Rhythm mode: each step's offset from its beat (misses drawn at the edge, in red). */
 export function TimingChart({ offsets, beatMs }: { offsets: (number | null)[]; beatMs: number }) {
   const half = Math.round(beatMs / 2)
   const hits = offsets.flatMap((o, i) => (o === null ? [] : [{ step: i + 1, offset: o }]))

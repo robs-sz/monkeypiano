@@ -35,14 +35,13 @@ import {
   type PlayerState,
 } from '../lib/songs/player'
 import { HAND_CHOICES, handPlays, sectionsOf, songFrom, startChoices, stepsOf, stepsText } from '../lib/songs/song'
+import { restartAnimation } from '../lib/restartAnimation'
 
 const SPEEDS = [0.5, 0.75, 1] as const
 const SECTION_SIZES = [1, 2, 4, 8] as const
-/** A section is learned (and the next one comes up) at this accuracy or better. */
 export const SECTION_PASS = 90
 const onOff = z.enum(['on', 'off']).default('on').catch('on')
 const offOn = z.enum(['on', 'off']).default('off').catch('off')
-/** What the page shows, each switched on and off in the test bar (and kept in the URL). */
 const SHOW = [
   { key: 'staff', label: 'staff' },
   { key: 'score', label: 'whole score' },
@@ -61,17 +60,14 @@ export const Route = createFileRoute('/play')({
       .default(0.75)
       .catch(0.75),
     staff: onOff,
-    /** The staff expanded to every line, scrollable. */
     score: offOn,
     falling: onOff,
     names: onOff,
-    /** Bars per section. */
     bars: z.coerce
       .number()
       .pipe(z.union([z.literal(1), z.literal(2), z.literal(4), z.literal(8)]))
       .default(4)
       .catch(4),
-    /** The section to practise, from 1; 0 is the whole song. */
     section: z.coerce.number().int().min(0).default(0).catch(0),
   }),
   loader: ({ context }) =>
@@ -84,7 +80,6 @@ export const Route = createFileRoute('/play')({
   component: PlayPage,
 })
 
-/** The parts of the player state the page shows; the rest only drives the canvas. */
 const uiOf = (s: PlayerState) => ({
   status: s.status,
   index: s.index,
@@ -97,12 +92,9 @@ const uiOf = (s: PlayerState) => ({
 type Ui = ReturnType<typeof uiOf>
 const sameUi = (a: Ui, b: Ui) => (Object.keys(a) as (keyof Ui)[]).every((k) => a[k] === b[k])
 
-/** Restarts a key's CSS animation (`lit`, `wrong`) on the on-screen piano. */
 function flashKey(midi: number, cls: string) {
   const el = document.querySelector<HTMLElement>(`[data-testid="piano"] [data-midi="${midi}"]`)
-  el?.classList.remove(cls)
-  void el?.offsetWidth
-  el?.classList.add(cls)
+  if (el) restartAnimation(el, cls)
 }
 
 function PlayPage() {
@@ -119,7 +111,6 @@ function PlayPage() {
   const fullSong = songs.find((s) => s.id === search.song)
   const startAt = fullSong ? (starts[fullSong.id] ?? 0) : 0
   const choices = useMemo(() => (fullSong ? startChoices(fullSong, hands, startAt) : []), [fullSong, hands, startAt])
-  // The song from its chosen start on: everything below plays this.
   const song = useMemo(() => fullSong && songFrom(fullSong, startAt), [fullSong, startAt])
 
   const notes = song?.notes ?? []
@@ -134,13 +125,8 @@ function PlayPage() {
   const sections = useMemo(() => sectionsOf(steps, song?.bars, search.bars), [steps, song, search.bars])
   const sectionNo = search.section <= sections.length ? search.section : 0
   const section = sectionNo ? sections[sectionNo - 1]! : null
-  // The section tabs scroll sideways on long songs ("whole song" stays pinned at the start):
-  // keep the current one in view, fade the edges that hide more, and let a mouse wheel scroll it.
   const sectionTabs = useRef<HTMLDivElement>(null)
-  // The header's slot for page actions (it's in the root layout, so found after mounting).
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
-  // Set-once options (hands, speed, what shows) sit in a panel, so the music fits the screen.
-  // Esc toggles it, as on the test page; not while a song plays.
   const [optionsOpen, setOptionsOpen] = useState(false)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -158,7 +144,7 @@ function PlayPage() {
     const active = tabs?.querySelector<HTMLElement>('[aria-checked="true"]')
     if (!tabs || !active || active === tabs.firstElementChild) return
     const pinned = (tabs.firstElementChild as HTMLElement).offsetWidth
-    const left = active.offsetLeft // the strip is position: relative, its offsetParent
+    const left = active.offsetLeft
     if (left < tabs.scrollLeft + pinned || left + active.offsetWidth > tabs.scrollLeft + tabs.clientWidth) {
       tabs.scrollTo({ left: left - (tabs.clientWidth + pinned) / 2 + active.offsetWidth / 2, behavior: 'smooth' })
     }
@@ -188,17 +174,14 @@ function PlayPage() {
   }, [sections.length])
   const key = section ? sectionBestKey(songKey, search.bars, sectionNo) : songKey
   const playSteps = useMemo(() => (section ? steps.slice(section.from, section.to) : steps), [steps, section])
-  // Every note sounding in the section, both hands (the waterfall shows them, the other hand plays them).
   const playNotes = useMemo(
     () => (section ? notes.filter((n) => n.time >= section.start - 0.03 && n.time < section.end - 0.03) : notes),
     [notes, section],
   )
-  /** What the last run of a section came to, shown until the next one ends. */
   const [sectionResult, setSectionResult] = useState<string | null>(null)
 
   const state = useRef<PlayerState>(createPlayer(playSteps, mode))
   const [ui, setUi] = useState(() => uiOf(state.current))
-  // A song starting (played or listened to) closes the panel, so the music gets the room.
   useEffect(() => {
     if (ui.status === 'playing') setOptionsOpen(false)
   }, [ui.status])
@@ -210,7 +193,6 @@ function PlayPage() {
     state.current = next
     setUi((prev) => (sameUi(prev, uiOf(next)) ? prev : uiOf(next)))
   }, [])
-  // Looping a section or moving on to the next starts right away (after the falling lead-in).
   const autoStart = useRef(false)
   const restart = useCallback(() => {
     const fresh = createPlayer(playSteps, mode)
@@ -224,7 +206,6 @@ function PlayPage() {
   useEffect(restart, [restart])
   useEffect(() => void (mine.size && setKeyboardOctave(octaveOf(Math.min(...mine)))), [mine])
 
-  // Keys → player (and their sound); computer keyboard as a fallback.
   useEffect(() => {
     const off = onNote((midi, source) => {
       if (source === 'midi' ? sound.current.midiTones : sound.current.tones) playTone(midi)
@@ -239,7 +220,6 @@ function PlayPage() {
     }
   }, [set])
 
-  // Space starts or pauses; Tab / Enter start over.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       unlockAudio()
@@ -263,7 +243,6 @@ function PlayPage() {
     }
   }, [set, restart])
 
-  // The clock: every frame, move the song on, play the other hand, redraw.
   useEffect(() => {
     let last = performance.now()
     let id = 0
@@ -272,7 +251,6 @@ function PlayPage() {
       const next = advance(prev, ((now - last) / 1000) * speed)
       last = now
       if (next.position > prev.position && (sound.current.tones || next.listening)) {
-        // The hand you're not playing plays itself; when listening, both do.
         const due = playNotes.filter(
           (n) => (next.listening || !handPlays(hands, n.hand)) && n.time > prev.position && n.time <= next.position,
         )
@@ -281,7 +259,6 @@ function PlayPage() {
       }
       if (next !== prev) set(next)
       waterfall.current?.draw(next)
-      // Light the keys to press now.
       const want =
         next.status === 'finished' || next.listening ? [] : (next.steps[next.index]?.notes ?? []).map((n) => n.midi)
       document.querySelectorAll<HTMLElement>('[data-testid="piano"] .key').forEach((el) => {
@@ -302,17 +279,14 @@ function PlayPage() {
     setSearch(patch)
   }
 
-  // Save the score once a song is finished. After listening, it's your turn: start over.
   const savedFor = useRef<PlayerState | null>(null)
   useEffect(() => {
-    // The live state, not just `ui`: a restart in this same commit has already replaced the run.
     if (ui.status !== 'finished' || state.current.status !== 'finished' || savedFor.current === state.current) return
     if (state.current.listening) return restart()
     savedFor.current = state.current
     const accuracy = accuracyOf(state.current)
     saveBest.mutate({ key, accuracy })
     if (!sectionNo) return
-    // A section loops until it's learned, then the next one comes up.
     const passed = accuracy >= SECTION_PASS
     const last = sectionNo === sections.length
     setSectionResult(
@@ -377,7 +351,7 @@ function PlayPage() {
                     e.currentTarget.blur()
                   }}
                 >
-                  {n ? (learned ? `${n} ✓` : n) : 'whole song' /* taste-skill-ignore: a text check mark, learned */}
+                  {n ? (learned ? `${n} ✓` : n) : 'whole song'}
                 </button>
               )
             })}
@@ -461,7 +435,6 @@ function PlayPage() {
                   className={search[k] === 'on' ? 'opt active' : 'opt'}
                   onClick={(e) => {
                     const v = search[k] === 'on' ? 'off' : 'on'
-                    // The whole score is the staff, expanded: one needs the other.
                     setSearch({
                       [k]: v,
                       ...(k === 'score' && v === 'on' && { staff: 'on' as const }),
@@ -532,7 +505,6 @@ function PlayPage() {
       ) : (
         search.staff === 'on' && (
           <SongStaff
-            // The whole score is always the whole song, with the section in focus.
             {...(search.score === 'on' && section
               ? {
                   steps,

@@ -1,16 +1,9 @@
-/**
- * Smart practice: turns recent results into pick weights for the note generator, so weak
- * notes come up more often. Pure, so it is easy to test and tune.
- */
 import type { Midi } from '../music/notes'
 import { missScore, type NoteStat, type TestResult } from './scoring'
 
-/** How many recent tests to learn from. */
 export const SMART_HISTORY = 30
-/** Weight of the weakest note relative to a note with no problems (weight 1). */
 export const SMART_MAX_WEIGHT = 5
 
-/** Per-note totals over the recent tests smart practice learns from (also shown on History). */
 export function recentNoteStats(history: TestResult[]): NoteStat[] {
   const agg = new Map<Midi, { seen: number; errors: number; reveals: number; ms: number; timed: number }>()
   for (const r of history.slice(0, SMART_HISTORY)) {
@@ -41,8 +34,6 @@ export function smartWeights(history: TestResult[]): Record<Midi, number> {
   if (agg.size === 0) return {}
   const avgMs = (a: { ms: number; timed: number }) => (a.timed ? a.ms / a.timed : 0)
   const overallMs = [...agg.values()].reduce((s, a) => s + avgMs(a), 0) / agg.size || 1
-  // Smoothed error rate (so one miss on a rarely seen note doesn't dominate; a name shown after
-  // hesitating counts as half a miss) plus relative slowness.
   const scores = new Map<Midi, number>()
   for (const [midi, a] of agg) {
     const errRate = (a.errors + 0.5) / (a.seen + 2)

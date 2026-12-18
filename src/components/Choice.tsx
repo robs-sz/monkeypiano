@@ -1,4 +1,3 @@
-/** A segmented single choice (radio group), used in the options panel and in settings. */
 export function Choice<T extends string | number | boolean>({
   options,
   value,
@@ -6,7 +5,6 @@ export function Choice<T extends string | number | boolean>({
   name,
   testId,
 }: {
-  /** `disabled` options stay visible, greyed out, with `title` saying why. */
   options: readonly { value: T; label: string; disabled?: boolean; title?: string }[]
   value: T
   onChange: (v: T) => void
@@ -26,7 +24,9 @@ export function Choice<T extends string | number | boolean>({
           className={o.value === value ? 'opt active' : 'opt'}
           onClick={(e) => {
             onChange(o.value)
-            e.currentTarget.blur() // so Tab/Enter go back to restarting the test
+            // eslint-disable-next-line local/no-comments
+            // Without focus here, Tab and Enter restart the test instead of pressing this option again.
+            e.currentTarget.blur()
           }}
         >
           {o.label}

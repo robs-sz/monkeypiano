@@ -20,9 +20,9 @@ describe('duplicate note-ons', () => {
   it('counts the same note twice within the window once (layer mode, two ports)', () => {
     const last = new Map<number, number>()
     expect(isDuplicate(last, 60, 1000)).toBe(false)
-    expect(isDuplicate(last, 60, 1002)).toBe(true) // second channel of a layer
-    expect(isDuplicate(last, 64, 1003)).toBe(false) // another note: a chord
-    expect(isDuplicate(last, 60, 1002 + DUPLICATE_MS)).toBe(false) // pressed again
+    expect(isDuplicate(last, 60, 1002)).toBe(true)
+    expect(isDuplicate(last, 64, 1003)).toBe(false)
+    expect(isDuplicate(last, 60, 1002 + DUPLICATE_MS)).toBe(false)
   })
 })
 

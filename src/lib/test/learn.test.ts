@@ -15,7 +15,6 @@ describe('learn mode', () => {
   })
 
   it('fills up to three notes from the nearest ones when the range has fewer landmarks', () => {
-    // Only C5 is a landmark here; then the notes a staff step away (the lower one on a tie).
     expect(learnNotes(cMajor('A4', 'F5'), [], 'treble')).toEqual(names('A4', 'B4', 'C5'))
   })
 
@@ -36,11 +35,11 @@ describe('learn mode', () => {
     const notes = names('C4', 'G4')
     const stat = (name: string, seen: number, errors = 0, reveals = 0) => ({ midi: n(name), seen, errors, reveals, avgMs: 500 })
     expect(passedLearnTest([stat('C4', 10, 1), stat('G4', 3)], notes, false)).toBe(true)
-    expect(passedLearnTest([stat('C4', 10, 2), stat('G4', 3)], notes, false)).toBe(false) // 80%
-    expect(passedLearnTest([stat('C4', 10, 0, 2), stat('G4', 3)], notes, false)).toBe(true) // reveals count half
-    expect(passedLearnTest([stat('C4', 10), stat('G4', 2)], notes, false)).toBe(false) // G4 too rare
-    expect(passedLearnTest([stat('C4', 10)], notes, false)).toBe(false) // G4 never came up
-    expect(passedLearnTest([stat('C4', 10), stat('G4', 10)], notes, true)).toBe(false) // names always on
+    expect(passedLearnTest([stat('C4', 10, 2), stat('G4', 3)], notes, false)).toBe(false)
+    expect(passedLearnTest([stat('C4', 10, 0, 2), stat('G4', 3)], notes, false)).toBe(true)
+    expect(passedLearnTest([stat('C4', 10), stat('G4', 2)], notes, false)).toBe(false)
+    expect(passedLearnTest([stat('C4', 10)], notes, false)).toBe(false)
+    expect(passedLearnTest([stat('C4', 10), stat('G4', 10)], notes, true)).toBe(false)
   })
 
   it('weights the newest learned note', () => {
@@ -65,7 +64,7 @@ describe('learn mode', () => {
 describe('timing calibration', () => {
   const clicks = [0, 600, 1200, 1800, 2400, 3000]
   it('takes the median offset from the nearest click', () => {
-    expect(latencyFromTaps([40, 650, 1230, 1850, 2700], clicks, 600)).toBe(45) // 2700 is too far off: dropped
+    expect(latencyFromTaps([40, 650, 1230, 1850, 2700], clicks, 600)).toBe(45)
     expect(latencyFromTaps([-20, 580, 1190, 1790], clicks, 600)).toBe(-15)
   })
   it('needs at least four taps near the clicks', () => {

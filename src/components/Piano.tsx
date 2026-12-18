@@ -4,14 +4,10 @@ import { emitNote, onNote } from '../input/bus'
 import { KEY_LETTERS, keyboardStore } from '../input/keyboard'
 import { isBlackKey, midiToName, pitchClass } from '../lib/music/notes'
 import { useKeyboardLayout } from './keyboardLayout'
+import { restartAnimation } from '../lib/restartAnimation'
 
 const KEY_WIDTH = 40
 
-/**
- * On-screen piano at a natural key size. The test's range [low, high] is playable; the keys
- * around it are shown greyed out and disabled, for context. Any input (MIDI, computer
- * keyboard, clicks) lights up its key, disabled ones included.
- */
 export function Piano({
   low,
   high,
@@ -21,16 +17,13 @@ export function Piano({
   low: number
   high: number
   possible: (midi: number) => boolean
-  /** Name every key in the range (C4, F#4…), not only the Cs. */
   names?: boolean
 }) {
   const { ref, keys, whites, keyW, blackW, blackLeft } = useKeyboardLayout(low, high, KEY_WIDTH)
   const kbOctave = useSelector(keyboardStore, (s) => s.octave)
-  // Computer-keyboard letters, each under the key it plays at the current octave (z / x move them).
   const kbC = (kbOctave + 1) * 12
   const centre = (m: number) =>
     isBlackKey(m) ? blackLeft(m) + blackW / 2 : whites.indexOf(m) * keyW + keyW / 2
-  // Only for notes this test can ask for, so the caps show exactly what you need.
   const letters = KEY_LETTERS.map((k) => ({ ...k, midi: kbC + k.offset })).filter(
     (k) => keys.includes(k.midi) && possible(k.midi),
   )
@@ -41,9 +34,7 @@ export function Piano({
       onNote((midi) => {
         const el = ref.current?.querySelector<HTMLElement>(`[data-midi="${midi}"]`)
         if (!el) return
-        el.classList.remove('lit')
-        void el.offsetWidth
-        el.classList.add('lit')
+        restartAnimation(el, 'lit')
       }),
     [ref],
   )

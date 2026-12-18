@@ -6,11 +6,10 @@ import type { Clef, Names } from '../lib/test/config'
 import type { TestState } from '../lib/test/engine'
 import { revealTestName, testStore } from '../state/testStore'
 import { drawLine, type DrawnLine } from './staffRender'
+import { restartAnimation } from '../lib/restartAnimation'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
-
-/** 12 steps per line, or 6 on a phone so the notes stay large enough to read. */
 const NARROW = '(max-width: 640px)'
 export function useNotesPerLine(): number {
   const narrow = useSyncExternalStore(
@@ -24,7 +23,6 @@ export function useNotesPerLine(): number {
   return narrow ? 6 : 12
 }
 
-/** Wait for the Bravura music font before the first draw, or glyphs render as boxes. */
 export function useMusicFontReady() {
   const [ready, setReady] = useState(() => document.fonts?.check?.('30px Bravura') ?? true)
   useEffect(() => {
@@ -38,11 +36,6 @@ export function useMusicFontReady() {
   return ready
 }
 
-/**
- * The current line of notes (interactive) and the next line (dimmed preview).
- * Re-renders only when the visible line changes; per-note feedback is applied to the
- * SVG directly from a store subscription.
- */
 export function Staff({
   clef,
   musicKey,
@@ -51,11 +44,9 @@ export function Staff({
 }: {
   clef: Clef
   musicKey: KeyName
-  /** Note-name helper: hidden, shown after hesitating (or a wrong note), or always shown. */
   names: Names
   hesitateMs: number
 }) {
-  // Read from the store subscription, which is created once.
   const namesRef = useRef(names)
   namesRef.current = names
   const hesitateRef = useRef(hesitateMs)
@@ -103,20 +94,17 @@ export function Staff({
     drawLine(nextRef.current, next, clef, musicKey, names === 'always', perLine)
   }, [next, clef, musicKey, names, perLine, fontReady])
 
-  // Hesitation helper: the current step's name appears after a pause or a wrong note.
-  const revealFor = useRef('') // step (and start) the timer is running for
+  const revealFor = useRef('')
   const revealTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(revealTimer.current), [])
   function reveal(el: SVGGElement | undefined) {
     el?.classList.add('reveal')
   }
 
-  // Imperative per-note feedback: no React render on the hot path.
   const lastSeq = useRef(0)
   function applyState(s: TestState, initial = false) {
     const d = drawn.current
     if (!d) return
-    // Exposed for E2E tests and debugging; cheap to set.
     if (rootRef.current) rootRef.current.dataset.currentMidi = s.steps[s.index]?.notes.map((n) => n.midi).join(',') ?? ''
     const start = Math.floor(s.index / perLineRef.current) * perLineRef.current
     const rel = s.index - start
@@ -128,8 +116,6 @@ export function Staff({
       }),
     )
     d.labelEls.forEach((el, i) => el.classList.toggle('current', i === rel && s.status !== 'finished'))
-    // Keyed on the start too, so the timer restarts when a test starts (and, in rhythm mode,
-    // waits out the count-in: step 0 isn't due before beat 0).
     const revealKey = `${s.startedAt}:${s.index}`
     if (namesRef.current === 'hesitate' && revealFor.current !== revealKey) {
       revealFor.current = revealKey
@@ -140,7 +126,7 @@ export function Staff({
         const countIn = Math.max(0, (s.startedAt ?? 0) - performance.now())
         revealTimer.current = setTimeout(() => {
           reveal(label)
-          revealTestName() // a pause-reveal counts toward weak notes; error-reveals don't (the error already does)
+          revealTestName()
         }, hesitateRef.current + countIn)
       }
     }
@@ -148,7 +134,6 @@ export function Staff({
     if (caret.current) {
       caret.current.style.opacity = x === undefined || s.status === 'finished' ? '0' : '1'
       if (x !== undefined) {
-        // Jump without animating when a new line is drawn.
         caret.current.style.transition = initial ? 'none' : ''
         caret.current.setAttribute('x', String(x - 18))
         const [noteTop, noteBottom] = d.noteYs[rel]!
@@ -161,11 +146,7 @@ export function Staff({
     if (err && err.seq !== lastSeq.current) {
       lastSeq.current = err.seq
       if (err.index === s.index && namesRef.current === 'hesitate') reveal(d.labelEls[rel])
-      for (const el of d.noteEls[err.index - start] ?? []) {
-        el.classList.remove('error')
-        void el.getBoundingClientRect() // restart the animation
-        el.classList.add('error')
-      }
+      for (const el of d.noteEls[err.index - start] ?? []) restartAnimation(el, 'error')
       if (playedRef.current) {
         playedRef.current.textContent = `played ${midiToName(err.played)}`
         playedRef.current.classList.remove('show')
@@ -184,7 +165,6 @@ export function Staff({
   return (
     <div className={`staff names-${names}`} data-testid="staff" ref={rootRef}>
       <div ref={hostRef} className="staff-line" data-testid="staff-current" />
-      {/* The grand staff is too tall to preview the next line without pushing the piano off-screen. */}
       {clef !== 'grand' && <div ref={nextRef} className="staff-line staff-next" aria-hidden />}
       <div ref={playedRef} className="played-hint" aria-live="polite" />
     </div>

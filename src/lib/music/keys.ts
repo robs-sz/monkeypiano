@@ -1,7 +1,5 @@
-/** Major key signatures: which letters are altered, and how each pitch is spelled in the key. */
 import { LETTERS, pitchClass, type Letter, type Midi, type Spelling, type Target } from './notes'
 
-/** Circle-of-fifths order; index − 7 = number of sharps (positive) or flats (negative). */
 export const KEYS = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'] as const
 export type KeyName = (typeof KEYS)[number]
 
@@ -12,7 +10,6 @@ const SPELLING_OF: Record<-1 | 0 | 1, Spelling> = { [-1]: 'flat', 0: 'natural', 
 
 export const fifthsOf = (key: KeyName): number => KEYS.indexOf(key) - 7
 
-/** Accidental the key signature applies to each letter. */
 export function keyAccidentals(key: KeyName): Record<Letter, -1 | 0 | 1> {
   const fifths = fifthsOf(key)
   const out = { C: 0, D: 0, E: 0, F: 0, G: 0, A: 0, B: 0 } as Record<Letter, -1 | 0 | 1>
@@ -21,7 +18,6 @@ export function keyAccidentals(key: KeyName): Record<Letter, -1 | 0 | 1> {
   return out
 }
 
-/** Pitch class → spelling for the seven scale degrees of the key. */
 export function scaleSpellings(key: KeyName): Map<number, Spelling> {
   const tonicLetter = key[0] as Letter
   const tonicPc = pitchClass(LETTER_PC[tonicLetter] + (key[1] === '#' ? 1 : key[1] === 'b' ? -1 : 0))
@@ -40,10 +36,6 @@ export function scaleSpellings(key: KeyName): Map<number, Spelling> {
 
 export const isDiatonic = (midi: Midi, key: KeyName): boolean => scaleSpellings(key).has(pitchClass(midi))
 
-/**
- * Spells a pitch for the key: scale notes as the key spells them; other black keys get a
- * sharp or flat from `coin` (0..1); other white keys stay natural (shown with ♮ if the key alters them).
- */
 export function spellInKey(midi: Midi, key: KeyName, coin: number): Target {
   const s = scaleSpellings(key).get(pitchClass(midi))
   if (s) return { midi, spelling: s }

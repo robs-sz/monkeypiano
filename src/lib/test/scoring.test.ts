@@ -10,7 +10,6 @@ const ev = (t: number, expected: number, played: number, index: number): PlayEve
 describe('scoring', () => {
   it('computes NPM, raw NPM and accuracy for a finished time test', () => {
     let s: TestState = createTest({ ...DEFAULT_CONFIG, mode: 'time', duration: 15 }, 1)
-    // 30 correct + 10 wrong in 15 s
     for (let i = 0; i < 30; i++) {
       const cur = s.steps[s.index]!.notes[0]!.midi
       if (i % 3 === 0) s = playNote(s, cur === 60 ? 62 : 60, i * 400)
@@ -74,12 +73,12 @@ describe('chord and rhythm scoring', () => {
   it('computes timing stats for rhythm mode', () => {
     let s: TestState = createTest({ ...DEFAULT_CONFIG, mode: 'rhythm', count: 25, bpm: 60 }, 1)
     const play = (now: number) => (s = playNote(s, s.steps[s.index]!.notes[0]!.midi, now))
-    play(-4000) // starts the count-in; beat 0 is at 0
-    play(0) // on the beat
-    play(1050) // +50
-    play(1930) // -70
-    play(3100) // +100
-    s = tick(s, 4600) // beat 4 missed
+    play(-4000)
+    play(0)
+    play(1050)
+    play(1930)
+    play(3100)
+    s = tick(s, 4600)
     const t = computeStats(s).timing!
     expect(t.offsets).toEqual([0, 50, -70, 100, null])
     expect(t.hits).toBe(4)
@@ -128,7 +127,7 @@ describe('smartWeights', () => {
 describe('name reveals', () => {
   it('records each step once, only while running', () => {
     let s = createTest({ ...DEFAULT_CONFIG, mode: 'count', count: 25 }, 1)
-    expect(revealName(s)).toBe(s) // not started yet
+    expect(revealName(s)).toBe(s)
     s = playNote(s, s.steps[0]!.notes[0]!.midi, 0)
     s = revealName(s)
     expect(revealName(s)).toBe(s)
@@ -141,14 +140,12 @@ describe('name reveals', () => {
 
   it('a reveal counts as half a miss when ranking weak notes', () => {
     const events = [ev(0, 60, 60, 0), ev(500, 62, 62, 1), ev(1000, 64, 64, 2), ev(1500, 65, 66, 3), ev(2000, 65, 65, 3)]
-    // 62 needed its name twice (= 1 miss); 65 had one real miss. Same reaction times.
     const { weakest } = noteStatsOf(events, [[62], [62]])
     const s62 = weakest.find((n) => n.midi === 62)!
     expect(s62.reveals).toBe(2)
     expect(weakest.map((n) => n.midi).slice(0, 2).sort()).toEqual([62, 65])
     const { weakest: once } = noteStatsOf(events, [[62]])
-    expect(once[0]!.midi).toBe(65) // one reveal (½) ranks below a real miss
-  })
+    expect(once[0]!.midi).toBe(65)})
 
   it('smart weights treat reveals as half misses', () => {
     const result = (noteStats: TestResult['noteStats']): TestResult => ({ noteStats }) as TestResult

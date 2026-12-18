@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["./lint/no-comments.mjs"],
+  "categories": { "correctness": "off" },
+  "rules": { "local/no-comments": "error" },
+  "ignorePatterns": ["src/routeTree.gen.ts", "lint/**"]
+}

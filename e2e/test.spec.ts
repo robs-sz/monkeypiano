@@ -7,10 +7,8 @@ test('plays a full count test with MIDI and shows results', async ({ page }) => 
   await expect(page.getByTestId('midi-status')).toContainText('CASIO')
   await expect(page.getByTestId('progress')).toHaveText('0/25')
 
-  // A wrong note first: counts as an error, caret stays.
   const first = await currentMidi(page)
   await page.evaluate((n) => (window as any).__midi.noteOn(n), first === 60 ? 62 : 60)
-  // Note-off and velocity-0 note-on must be ignored.
   await page.evaluate((n) => {
     ;(window as any).__midi.noteOff(n)
     ;(window as any).__midi.noteOn(n, 0)
@@ -26,7 +24,6 @@ test('plays a full count test with MIDI and shows results', async ({ page }) => 
   await expect(page.getByTestId('accuracy')).toHaveText('96%')
   await expect(page.getByTestId('results-chart')).toBeVisible()
 
-  // Tab goes to a new test with the same config.
   await page.keyboard.press('Tab')
   await expect(page).toHaveURL(/mode=count/)
   await expect(page.getByTestId('progress')).toHaveText('0/25')
@@ -39,7 +36,6 @@ test('falls back to the computer keyboard without Web MIDI', async ({ page }) =>
   const keyFor: Record<number, string> = { 60: 'a', 62: 's', 64: 'd', 65: 'f', 67: 'g', 69: 'h', 71: 'j', 72: 'k' }
   for (let i = 0; i < 5; i++) await page.keyboard.press(keyFor[await currentMidi(page)]!)
   await expect(page.getByTestId('live-stats')).toContainText('100%')
-  // Tab restarts.
   await page.keyboard.press('Tab')
   await expect(page.getByTestId('progress')).toHaveText('15')
   await expect(page.getByTestId('live-stats')).not.toContainText('npm')
@@ -68,7 +64,7 @@ test('search params drive the config and survive reload', async ({ page }) => {
   await page.goto('/?clef=bass&mode=time&duration=60')
   await expect(page).toHaveURL(/low=C3/)
   await expect(page.getByTestId('progress')).toHaveText('60')
-  await page.keyboard.press('Escape') // opens the options panel
+  await page.keyboard.press('Escape')
   await page.getByRole('radio', { name: 'grand' }).click()
   await expect(page).toHaveURL(/clef=grand/)
   await expect(page).toHaveURL(/high=C5/)
@@ -83,7 +79,6 @@ test('visual feedback is applied within a frame of the MIDI event', async ({ pag
     const first = document.querySelector('.mp-note') as SVGElement
     const t0 = performance.now()
     ;(window as any).__midi.noteOn(Number(staff.dataset.currentMidi))
-    // The note is marked synchronously from the store subscription, no React render involved.
     if (!first.classList.contains('done')) return -1
     return performance.now() - t0
   })
@@ -96,7 +91,7 @@ test('grand staff needs a MIDI keyboard; it comes back when one is plugged in', 
   await page.goto('/?mode=count&count=25&clef=grand&low=C3&high=C5')
   await expect(page.getByTestId('test-title')).toContainText('treble clef')
   await expect(page.getByTestId('grand-blocked')).toBeVisible()
-  await expect(page).toHaveURL(/clef=grand/) // the request is kept
+  await expect(page).toHaveURL(/clef=grand/)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('radio', { name: 'grand' })).toBeDisabled()
 
@@ -112,8 +107,8 @@ test('a key sent twice (layer mode: two channels) counts once, and the monitor s
   const midi = await currentMidi(page)
   await page.evaluate((n) => {
     const m = (window as any).__midi
-    m.send([0x90, n, 100]) // channel 1
-    m.send([0x91, n, 100]) // channel 2, same key
+    m.send([0x90, n, 100])
+    m.send([0x91, n, 100])
   }, midi)
   await expect(page.getByTestId('progress')).toHaveText('1/25')
   await expect(page.getByTestId('live-stats')).not.toContainText('error')

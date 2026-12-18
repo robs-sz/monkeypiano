@@ -1,7 +1,6 @@
 import { isDiatonic, spellInKey, type KeyName } from './keys'
 import { notesInRange, pitchClass, type Midi, type Target } from './notes'
 
-/** mulberry32: tiny, fast, seedable. Returns [value in [0,1), nextState]. */
 export function nextRandom(state: number): [number, number] {
   const s = (state + 0x6d2b79f5) | 0
   let t = s
@@ -10,7 +9,6 @@ export function nextRandom(state: number): [number, number] {
   return [((t ^ (t >>> 14)) >>> 0) / 4294967296, s]
 }
 
-/** One thing to play: a single note or a chord (ascending, distinct pitch classes). */
 export interface Step {
   notes: Target[]
 }
@@ -18,30 +16,21 @@ export interface Step {
 export interface GenerateOptions {
   low: Midi
   high: Midi
-  /** Off: only notes of the key. On: all twelve pitches. */
   accidentals: boolean
   key: KeyName
-  /** Notes per step. */
   chordSize: 1 | 2 | 3
-  /** Grand staff: chords split between hands (left below `splitAt`, right at or above). */
   twoHands: boolean
   splitAt?: Midi
-  /** Relative pick weight per MIDI note (default 1), for smart practice. */
   weights?: Record<number, number>
-  /** Largest jump between consecutive steps' lowest notes (per hand), in semitones. */
   maxLeap?: number
-  /** Learn mode: only these notes (intersected with the range and key). */
   only?: Midi[]
 }
 
-/** Every note a test with these options can ask for: in range, and in the key unless accidentals are on. */
 export function notePool(opts: Pick<GenerateOptions, 'low' | 'high' | 'accidentals' | 'key'>): Midi[] {
   return notesInRange(opts.low, opts.high, true).filter((m) => opts.accidentals || isDiatonic(m, opts.key))
 }
 
-/** Smallest interval inside a one-hand chord: no seconds, so heads never collide. */
 const MIN_CHORD_GAP = 3
-/** One hand spans at most an octave. */
 const MAX_HAND_SPAN = 12
 
 class Rng {
@@ -62,7 +51,6 @@ class Rng {
   }
 }
 
-/** Every valid chord of `size` notes with `root` as its lowest note. */
 function chordsOn(root: Midi, size: number, usable: Midi[]): Midi[][] {
   if (size <= 1) return [[root]]
   const out: Midi[][] = []
@@ -79,10 +67,6 @@ function chordsOn(root: Midi, size: number, usable: Midi[]): Midi[][] {
   return out
 }
 
-/**
- * Builds one hand's notes: a root near `prevRoot` with a full chord above it. If no root
- * in range can carry a chord of `size`, tries a smaller one.
- */
 function buildHand(
   pool: Midi[],
   size: number,
@@ -104,13 +88,11 @@ function buildHand(
     const roots = tiers.find((t) => t.length > 0)
     if (!roots) continue
     const root = rng.pick(roots, weight)
-    // A chord is as likely as the sum of its notes' weights.
     return rng.pick(chordsOn(root, n, usable), (c) => c.reduce((a, m) => a + weight(m), 0))
   }
   return []
 }
 
-/** Generates `n` steps after `prev`, deterministically from `rng`. */
 export function generateSteps(
   opts: GenerateOptions,
   n: number,

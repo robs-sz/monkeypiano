@@ -1,7 +1,3 @@
-/**
- * Songs: notes with times (in seconds at the song's own tempo) and a hand. Built-in pieces are
- * written in a small text format (see `parseVoice`); imported ones come from MIDI files.
- */
 import { Midi as MidiFile } from '@tonejs/midi'
 import { midiToName, nameToMidi, type Midi } from '../music/notes'
 
@@ -11,7 +7,6 @@ export type HandChoice = (typeof HAND_CHOICES)[number]
 
 export interface SongNote {
   midi: Midi
-  /** Start, in seconds from the beginning of the song. */
   time: number
   duration: number
   hand: Hand
@@ -20,15 +15,12 @@ export interface SongNote {
 export interface Song {
   id: string
   title: string
-  /** Composer or source line, e.g. "Beethoven" or "imported from ode.mid". */
   by: string
   builtin: boolean
   notes: SongNote[]
-  /** Start of each bar, in seconds, ascending. Missing on songs imported before bars existed. */
   bars?: number[]
 }
 
-/** Notes that start together (within this many seconds) are one step: press them all. */
 export const STEP_TOLERANCE_S = 0.03
 
 export interface SongStep {
@@ -38,7 +30,6 @@ export interface SongStep {
 
 export const handPlays = (choice: HandChoice, hand: Hand) => choice === 'both' || choice === hand
 
-/** Groups the chosen hand(s)' notes into steps: notes starting together, distinct keys. */
 export function stepsOf(notes: SongNote[], choice: HandChoice): SongStep[] {
   const steps: SongStep[] = []
   for (const n of [...notes].filter((n) => handPlays(choice, n.hand)).sort((a, b) => a.time - b.time || a.midi - b.midi)) {
@@ -50,12 +41,10 @@ export function stepsOf(notes: SongNote[], choice: HandChoice): SongStep[] {
   return steps
 }
 
-/** Where each bar starts (seconds); without bar lines, every 4 steps of both hands. */
 export function barStarts(song: Pick<Song, 'notes' | 'bars'>): number[] {
   return song.bars?.length ? song.bars : stepsOf(song.notes, 'both').filter((_, i) => i % 4 === 0).map((s) => s.time)
 }
 
-/** The song from `start` seconds on, moved so that `start` is 0 (notes and bars). */
 export function songFrom<T extends Pick<Song, 'notes' | 'bars'>>(song: T, start: number): T {
   if (start <= 0) return song
   const keep = (t: number) => t >= start - STEP_TOLERANCE_S
@@ -68,10 +57,6 @@ export function songFrom<T extends Pick<Song, 'notes' | 'bars'>>(song: T, start:
   }
 }
 
-/**
- * Places to start a song: each bar that has notes, with the first few of `hands`' notes in it.
- * The bar at `current` (the start chosen now) is always listed.
- */
 export function startChoices(song: Pick<Song, 'notes' | 'bars'>, hands: HandChoice, current = 0) {
   const starts = barStarts(song)
   const steps = stepsOf(song.notes, hands)
@@ -79,7 +64,6 @@ export function startChoices(song: Pick<Song, 'notes' | 'bars'>, hands: HandChoi
     .map((time, i) => {
       const next = starts[i + 1] ?? Infinity
       const inBar = steps.filter((s) => s.time >= time - STEP_TOLERANCE_S && s.time < next - STEP_TOLERANCE_S)
-      // Each step's notes, lowest first, without repeats (both hands can share a key).
       const names = inBar.map((s) => [...new Set(s.notes.map((n) => n.midi))].sort((a, b) => a - b).map((m) => midiToName(m)))
       const preview = names.slice(0, 4).map((n) => n.join('+'))
       return { time, bar: i + 1, preview: preview.join(' '), steps: names }
@@ -87,10 +71,6 @@ export function startChoices(song: Pick<Song, 'notes' | 'bars'>, hands: HandChoi
     .filter((c) => c.preview || c.bar === 1 || Math.abs(c.time - current) < 0.001)
 }
 
-/**
- * The steps as key names, `perLine` steps to a line: "C4 E4 G4 C3+E3+G3". Chords are joined
- * with "+", lowest first (the same format as `parseVoice`). Names follow the naming setting.
- */
 export function stepsText(steps: SongStep[], perLine = 8): string {
   const words = steps.map((s) =>
     [...new Set(s.notes.map((n) => n.midi))]
@@ -103,12 +83,10 @@ export function stepsText(steps: SongStep[], perLine = 8): string {
   return lines.join('\n')
 }
 
-/** A pickup (a first bar shorter than the next) joins the first full bar, so bar 1 is whole. */
 function mergePickup(bars: number[]): number[] {
   return bars.length > 2 && bars[1]! - bars[0]! < bars[2]! - bars[1]! - 0.001 ? [bars[0]!, ...bars.slice(2)] : bars
 }
 
-/** Bar starts of a voice written for `parseVoice`: the start, then one at every "|". */
 export function barsOfVoice(text: string, bpm: number): number[] {
   const beat = 60 / bpm
   const bars = [0]
@@ -117,26 +95,19 @@ export function barsOfVoice(text: string, bpm: number): number[] {
     if (token === '|') bars.push(round(t))
     else t += Number(token.split(':')[1] ?? '1') * beat
   }
-  if (bars.at(-1)! >= round(t)) bars.pop() // a closing "|" starts no bar
+  if (bars.at(-1)! >= round(t)) bars.pop()
   return mergePickup(bars)
 }
 
 export interface Section {
-  /** Steps [from, to) of the hand choice's steps. */
   from: number
   to: number
-  /** Song time the section starts and ends (the next section's start; Infinity for the last). */
   start: number
   end: number
-  /** Bars covered, 1-based, inclusive. */
   firstBar: number
   lastBar: number
 }
 
-/**
- * Splits steps into sections of `size` bars. Without bar lines, every 4 steps count as a bar.
- * Sections without any of the chosen hand's notes are left out.
- */
 export function sectionsOf(steps: SongStep[], bars: number[] | undefined, size: number): Section[] {
   if (steps.length === 0) return []
   const starts = bars?.length ? bars : steps.filter((_, i) => i % 4 === 0).map((s) => s.time)
@@ -155,11 +126,6 @@ export function sectionsOf(steps: SongStep[], bars: number[] | undefined, size: 
   return out
 }
 
-/**
- * One hand of a built-in piece, as space-separated `note:beats` tokens. A note is a name ("E4",
- * "F#5"), several joined by "+" for a chord ("C3+E3"), or "r" for a rest. "|" (bar lines) are
- * ignored. Beats default to 1.
- */
 export function parseVoice(text: string, hand: Hand, bpm: number): SongNote[] {
   const beat = 60 / bpm
   const out: SongNote[] = []
@@ -181,10 +147,6 @@ export function parseVoice(text: string, hand: Hand, bpm: number): SongNote[] {
 
 const round = (x: number) => Math.round(x * 1000) / 1000
 
-/**
- * A song from a MIDI file. Drums are dropped. Hands: with exactly two tracks of notes, the higher
- * one is the right hand; otherwise notes from middle C up are the right hand.
- */
 export function songFromMidi(data: ArrayBuffer, fileName: string): Song {
   const file = new MidiFile(data)
   const tracks = file.tracks.filter((t) => t.notes.length > 0 && !t.instrument.percussion && t.channel !== 9)
@@ -200,18 +162,16 @@ export function songFromMidi(data: ArrayBuffer, fileName: string): Song {
     })),
   )
   notes.sort((a, b) => a.time - b.time || a.midi - b.midi)
-  // Start at the first note, not after a silent lead-in.
   const start = notes[0]!.time
   for (const n of notes) n.time = round(n.time - start)
   const end = Math.max(...notes.map((n) => n.time + n.duration))
   const bars = midiBars(file)
     .map((t) => round(t - start))
-    .filter((t, i, all) => t < end && (all[i + 1] ?? Infinity) > 0) // from the bar holding the first note
+    .filter((t, i, all) => t < end && (all[i + 1] ?? Infinity) > 0)
   const title = file.name.trim() || fileName.replace(/\.midi?$/i, '')
   return { id: `import-${Date.now().toString(36)}`, title, by: `imported from ${fileName}`, builtin: false, notes, bars }
 }
 
-/** Bar starts (seconds) of a MIDI file, from its time signatures (4/4 if it has none). */
 function midiBars(file: MidiFile): number[] {
   const { ppq, timeSignatures } = file.header
   const sigs = [...timeSignatures].sort((a, b) => a.ticks - b.ticks)

@@ -1,7 +1,3 @@
-/**
- * Public-domain pieces that come with the app. Melodies as written; left hands are simplified
- * where noted, to keep them readable for a beginner.
- */
 import { barsOfVoice, parseVoice, type Song } from './song'
 
 function piece(id: string, title: string, by: string, bpm: number, right: string, left: string): Song {
@@ -56,7 +52,7 @@ export const BUILTIN_SONGS: Song[] = [
     'fur-elise',
     'Für Elise (opening)',
     'Beethoven',
-    100, // one beat = an eighth note
+    100,
     `E5:0.5 D#5:0.5 |
      E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 | A4:1.5 C4:0.5 E4:0.5 A4:0.5 | B4:1.5 E4:0.5 G#4:0.5 B4:0.5 | C5:1.5 E4:0.5 E5:0.5 D#5:0.5 |
      E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 | A4:1.5 C4:0.5 E4:0.5 A4:0.5 | B4:1.5 E4:0.5 C5:0.5 B4:0.5 | A4:3`,

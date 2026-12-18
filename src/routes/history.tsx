@@ -19,13 +19,11 @@ function HistoryPage() {
   const { data: history } = useSuspenseQuery(historyQuery)
   const clear = useClearHistory()
   const pbs = [...personalBests(history).values()].sort((a, b) => b.date - a.date)
-  // Progress is shown per group of comparable tests; default to the most recently played one.
   const [group, setGroup] = useState<string | null>(null)
   const selected = group ?? (history[0] ? configKey(history[0].config) : null)
   const inGroup = history.filter((r) => configKey(r.config) === selected)
 
   if (history.length === 0) {
-    // First run: keep the page's frame and say what each part will hold.
     return (
       <div className="history" data-testid="history">
         <header className="page-head">

@@ -37,15 +37,14 @@ function TestPage() {
   prefsRef.current = prefs
   const { mutate: saveResult } = useSaveResult()
   const { data: history } = useSuspenseQuery(historyQuery)
-  // Read at restart time; kept in a ref so a new result doesn't itself restart the test.
+  // eslint-disable-next-line local/no-comments
+  // Read at restart time. A ref, so a new result doesn't restart the test by itself.
   const historyRef = useRef(history)
   historyRef.current = history
 
-  // The test as asked for (URL, saved settings) and as played: the grand staff needs a MIDI
-  // keyboard, so without one it is played on the treble clef. The request is kept, so grand
-  // comes back by itself when a keyboard is plugged in. Stable identities (via JSON) keep
-  // effects from re-running unless something really changed.
   const midiMissing = useSelector(midiStore, (s) => s.status !== 'pending' && s.inputs.length === 0)
+  // eslint-disable-next-line local/no-comments
+  // The JSON round trip keeps the same object until the config changes, so effects don't re-run on every render.
   const requestedJson = JSON.stringify(resolveConfig(search, prefs))
   const requested = useMemo(() => JSON.parse(requestedJson) as TestConfig, [requestedJson])
   const grandBlocked = midiMissing && requested.clef === 'grand'
@@ -54,7 +53,6 @@ function TestPage() {
   )
   const stableConfig = useMemo(() => JSON.parse(playJson) as TestConfig, [playJson])
 
-  // Keep the URL complete, so the address bar is always a shareable link to this exact test.
   useEffect(() => {
     const full = configToSearch(requested)
     if (Object.entries(full).some(([k, v]) => search[k as keyof TestSearch] !== v)) {
@@ -62,7 +60,6 @@ function TestPage() {
     }
   }, [requested, search, navigate])
 
-  // Learn mode: the notes unlocked so far for this clef, within this test's range and key.
   const learned = prefs.learned[stableConfig.clef]
   const pool = useMemo(() => notePool(stableConfig), [stableConfig])
   const learnJson = JSON.stringify(stableConfig.learn ? learnNotes(pool, learned, stableConfig.clef) : null)
@@ -79,7 +76,6 @@ function TestPage() {
   }, [stableConfig, learning])
   useTestSounds(prefs.sound, stableConfig)
 
-  // Load the results page code ahead of time, so finishing a test switches to it instantly.
   const router = useRouter()
   useEffect(() => {
     void router.preloadRoute({ to: '/results', search: {} }).catch(() => {})
@@ -90,7 +86,6 @@ function TestPage() {
     setKeyboardOctave(octaveOf(stableConfig.low))
   }, [restart, stableConfig.low])
 
-  // Input → engine, and the time-mode clock. Rhythm mode takes off your calibrated delay.
   const latencyRef = useRef(prefs.latencyMs)
   latencyRef.current = prefs.latencyMs
   useEffect(() => {
@@ -106,7 +101,6 @@ function TestPage() {
     }
   }, [])
 
-  // Tab / Enter restart (capture phase, so a focused button doesn't also get clicked).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Tab' && e.key !== 'Enter') return
@@ -115,11 +109,12 @@ function TestPage() {
       e.stopPropagation()
       restart()
     }
+    // eslint-disable-next-line local/no-comments
+    // Capture phase, so a focused button doesn't also get clicked by Enter.
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [restart])
 
-  // Finished → save and show results (once per test: the state object is remembered).
   const savedRef = useRef<TestState | null>(null)
   useEffect(() => {
     const sub = testStore.subscribe((s) => {
@@ -133,7 +128,6 @@ function TestPage() {
         ...stats,
       }
       if (s.only) {
-        // Learn mode: a good enough test unlocks the next note (saved in the order learned).
         const all = notePool(s.config)
         const added = passedLearnTest(stats.noteStats, s.only, s.config.names === 'always') ? nextNote(all, s.only) : null
         result.learn = { notes: s.only, added, total: all.length }
@@ -150,7 +144,6 @@ function TestPage() {
 
   const update = (patch: Partial<TestConfig>) => {
     if (grandBlocked && (patch.low !== undefined || patch.high !== undefined)) {
-      // Playing on treble in place of grand: a range change is a treble range change.
       const t = { ...prefs.ranges.treble, ...(patch.low !== undefined && { low: patch.low }), ...(patch.high !== undefined && { high: patch.high }) }
       if (t.low > t.high) [t.low, t.high] = [t.high, t.low]
       savePrefs.mutate({ ranges: { ...prefs.ranges, treble: t } })
@@ -161,17 +154,13 @@ function TestPage() {
     const ranges = patch.clef ? prefs.ranges : { ...prefs.ranges, [next.clef]: { low, high } }
     savePrefs.mutate({ config: rest, ranges })
     const s = configToSearch(next)
-    // Switching clef picks up that clef's saved range.
     void navigate({ search: patch.clef ? { ...s, low: undefined, high: undefined } : s })
   }
 
   const status = useSelector(testStore, (s) => s.status)
-  // Notes this test can ask for: in range, in the key unless accidentals are on, and in learn
-  // mode only the notes learned so far.
   const possible = useCallback((m: number) => (learning ?? pool).includes(m), [learning, pool])
   const kbOctave = useSelector(keyboardStore, (s) => s.octave)
 
-  // Options panel: toggled with Esc (letter keys are notes) or the title row's button.
   const [optionsOpen, setOptionsOpen] = useState(false)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

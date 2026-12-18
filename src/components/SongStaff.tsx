@@ -6,8 +6,8 @@ import type { SongStep } from '../lib/songs/song'
 import type { Clef } from '../lib/test/config'
 import { useMusicFontReady, useNotesPerLine } from './Staff'
 import { drawLine, type DrawnLine } from './staffRender'
+import { restartAnimation } from '../lib/restartAnimation'
 
-/** Treble or bass if every note fits it (with a few ledger lines), else the grand staff. */
 export function clefFor(steps: SongStep[]): Clef {
   const pitches = steps.flatMap((s) => s.notes.map((n) => n.midi))
   if (pitches.every((m) => m >= 55)) return 'treble'
@@ -23,15 +23,6 @@ const toStep = (s: SongStep): Step => ({
 
 const SCORE_HEIGHT_KEY = 'monkeypiano:score-height:v1'
 
-/**
- * The song's notes on a staff, one line at a time, with the current step highlighted: the
- * same notes that fall onto the keys, so you learn to read them. Played steps turn green, or
- * red when missed or played after a wrong key; the current step shakes on each wrong key.
- *
- * Expanded, every line is shown in a scrollable score (with `focus`, the section being practised
- * stands out): scroll ahead freely while the song plays;
- * it only scrolls itself when the current step moves to a new line.
- */
 export function SongStaff({
   steps,
   index,
@@ -45,15 +36,10 @@ export function SongStaff({
   steps: SongStep[]
   index: number
   clef: Clef
-  /** Per step, how it went; empty for steps not played yet (or outside the section). */
   marks: readonly (StepMark | undefined)[]
-  /** Wrong keys so far; each new one shakes the current step. */
   wrong: number
-  /** Show each note's name above it. */
   names: boolean
-  /** Show every line, scrollable, instead of only the current one. */
   expanded: boolean
-  /** Steps [from, to) being practised; the others are dimmed. */
   focus?: readonly [number, number]
 }) {
   const perLine = Math.min(8, useNotesPerLine())
@@ -64,7 +50,6 @@ export function SongStaff({
   const line = Math.floor(index / perLine)
   const lineCount = Math.max(1, Math.ceil(steps.length / perLine))
   const shown = expanded ? Array.from({ length: lineCount }, (_, i) => i) : [Math.min(line, lineCount - 1)]
-  // Collapsed, the drawing follows the current line; expanded, it's drawn once (`shown` follows from these).
   const drawFor = expanded ? -1 : shown[0]!
 
   useLayoutEffect(() => {
@@ -95,14 +80,12 @@ export function SongStaff({
     })
   })
 
-  // Expanded: bring the current line into view when the song reaches it (or the score opens).
   useLayoutEffect(() => {
     const el = hosts.current[line]
     if (!expanded || !box.current || !el) return
     box.current.scrollTo({ top: el.offsetTop - 8, behavior: 'smooth' })
   }, [expanded, line])
 
-  // The score's height, as you last dragged it (its corner), kept for next time.
   useLayoutEffect(() => {
     const el = box.current
     if (!expanded || !el) return
@@ -121,15 +104,11 @@ export function SongStaff({
   const shownWrong = useRef(wrong)
   useLayoutEffect(() => {
     if (wrong <= shownWrong.current) {
-      shownWrong.current = wrong // a restart resets the count
+      shownWrong.current = wrong
       return
     }
     shownWrong.current = wrong
-    drawn.current.get(line)?.noteEls[index - line * perLine]?.forEach((el) => {
-      el.classList.remove('error')
-      void el.getBoundingClientRect()
-      el.classList.add('error')
-    })
+    drawn.current.get(line)?.noteEls[index - line * perLine]?.forEach((el) => restartAnimation(el, 'error'))
   }, [wrong, index, line, perLine])
 
   return (

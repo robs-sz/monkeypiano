@@ -2,12 +2,10 @@ import { useEffect, useId, useRef, useState } from 'react'
 
 export type BarChoice = { time: number; bar: number; preview: string; steps: string[][] }
 
-/** Steps shown per bar: enough to recognise the music, short enough to scan. */
 const SHOWN = 3
 
 const label = (c: BarChoice) => `bar ${c.bar}${c.preview ? ` · ${c.preview}` : ''}`
 
-/** A step as its top note (the tune, most often), with the rest of a chord as a count. */
 function Preview({ steps }: { steps: string[][] }) {
   if (!steps.length) return <span className="bar-rest">rest</span>
   return (
@@ -23,11 +21,6 @@ function Preview({ steps }: { steps: string[][] }) {
   )
 }
 
-/**
- * Where the song starts: a button that opens a short list of bars, each with its first notes.
- * Arrows move, Enter picks, Esc closes; typing a number jumps to that bar.
- * Everything inside has `data-own-keys`, so the page's Space / Tab / Enter shortcuts leave it alone.
- */
 export function BarPicker({
   choices,
   value,
@@ -55,10 +48,9 @@ export function BarPicker({
     const c = choices[i]
     if (c) onChange(c.time)
     setOpen(false)
-    button.current?.blur() // so Space and Tab go back to playing
+    button.current?.blur()
   }
 
-  // Opening: start at the chosen bar, with focus in the list.
   useEffect(() => {
     if (!open) return
     setActive(current)
@@ -71,7 +63,6 @@ export function BarPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when it opens
   }, [open])
 
-  // Keep the highlighted bar in view.
   useEffect(() => {
     if (open) list.current?.children[active]?.scrollIntoView({ block: 'nearest' })
   }, [open, active])
@@ -96,7 +87,6 @@ export function BarPicker({
       close(false)
       return
     } else if (/^\d$/.test(e.key)) {
-      // Type a bar number: "1", "12"; a pause starts a new number.
       const now = Date.now()
       const text = (now - typed.current.at < 800 ? typed.current.text : '') + e.key
       typed.current = { text, at: now }
@@ -107,7 +97,7 @@ export function BarPicker({
       return
     }
     e.preventDefault()
-    e.stopPropagation() // Esc here closes the list, not anything else on the page
+    e.stopPropagation()
   }
 
   return (

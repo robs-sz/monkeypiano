@@ -2,7 +2,6 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { pbScore, pbUnit } from '../lib/persist/storage'
 import type { TestResult } from '../lib/test/scoring'
 
-/** Score and accuracy over time for one group of comparable tests (oldest on the left). */
 export function ProgressChart({ results }: { results: TestResult[] }) {
   const data = [...results]
     .sort((a, b) => a.date - b.date)

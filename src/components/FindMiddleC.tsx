@@ -4,11 +4,6 @@ import { midiToName, pitchClass } from '../lib/music/notes'
 
 type Step = { kind: 'idle' } | { kind: 'listening'; message?: string } | { kind: 'naming'; raw: number }
 
-/**
- * Middle C calibration: press the middle C of your keyboard, then say what your keyboard calls
- * it. Lines the keys up if the keyboard sends another octave (octave shift, transpose), and sets
- * the note naming (C3 or C4) to match its labels.
- */
 export function FindMiddleC({
   keyShift,
   onSave,

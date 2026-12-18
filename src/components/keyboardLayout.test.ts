@@ -10,18 +10,18 @@ describe('layoutKeys', () => {
   })
 
   it('fills the width with extra keys on both sides at the natural key size', () => {
-    const l = layoutKeys(60, 72, 40, 1000) // room for 25 white keys
+    const l = layoutKeys(60, 72, 40, 1000)
     expect(l.whites).toHaveLength(25)
     expect(l.keyW).toBe(40)
     expect(isBlackKey(l.keys[0]!)).toBe(false)
     expect(isBlackKey(l.keys.at(-1)!)).toBe(false)
     const left = l.whites.filter((m) => m < 60).length
     const right = l.whites.filter((m) => m > 72).length
-    expect(Math.abs(left - right)).toBeLessThanOrEqual(1) // range stays centred
+    expect(Math.abs(left - right)).toBeLessThanOrEqual(1)
   })
 
   it('shrinks keys only when the range itself does not fit', () => {
-    const l = layoutKeys(36, 84, 40, 300) // 4 octaves = 29 whites into 300px
+    const l = layoutKeys(36, 84, 40, 300)
     expect(l.whites).toHaveLength(29)
     expect(l.keyW).toBeCloseTo(300 / 29)
   })

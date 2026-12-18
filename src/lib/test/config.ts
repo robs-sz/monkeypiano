@@ -21,7 +21,6 @@ export type ChordSize = (typeof CHORD_SIZES)[number]
 export type OnError = (typeof ON_ERROR)[number]
 export type Names = (typeof NAMES)[number]
 
-/** Everything that defines a test. Fully resolved: no optional fields. */
 export interface TestConfig {
   mode: Mode
   duration: Duration
@@ -32,28 +31,20 @@ export interface TestConfig {
   accidentals: boolean
   octave: OctaveMode
   key: KeyName
-  /** Notes per step; 2–3 means chords (two hands on the grand staff). */
   chordSize: ChordSize
-  /** Wrong note: keep the caret on the note, or mark it missed and move on. Rhythm mode always moves on. */
   onError: OnError
-  /** Weight note choice toward notes that were weak in recent history. */
   smart: boolean
-  /** Tempo for rhythm mode and the metronome. */
   bpm: number
-  /** Note-name helper above the notes: never, after hesitating / a wrong note, or always. */
   names: Names
-  /** Learn mode: start with a few landmark notes and add one each time you get them all right. */
   learn: boolean
 }
 
-/** Where a fresh install starts for each clef. */
 export const DEFAULT_RANGES: Record<Clef, { low: string; high: string }> = {
   treble: { low: 'C4', high: 'C5' },
   bass: { low: 'C3', high: 'C4' },
   grand: { low: 'C3', high: 'C5' },
 }
 
-/** One-click ranges per clef, for drilling one part of the staff. */
 export const RANGE_PRESETS: Record<Clef, { label: string; low: string; high: string }[]> = {
   treble: [
     { label: 'middle C up', low: 'C4', high: 'C5' },
@@ -92,19 +83,14 @@ export const DEFAULT_CONFIG: TestConfig = {
   learn: false,
 }
 
-/** How long the current note may go unplayed before its name appears (names = hesitate). */
 export const HESITATE_MS = 2000
 
-/** Notes per staff line ("words per line" in Monkeytype terms). */
 export const NOTES_PER_LINE = 12
 
-/** Grand staff split point: middle C and above go on the treble staff. */
 export const GRAND_SPLIT: Midi = 60
 
-/** Rhythm mode: clicks before step 0 is due (one bar). The first note played starts them. */
 export const COUNT_IN_BEATS = 4
 
-/** Window in which all notes of a chord must be struck. */
 export const CHORD_WINDOW_MS = 300
 
 export type Practice = 'notes' | 'chords' | 'rhythm'
@@ -114,12 +100,6 @@ export const practiceOf = (c: Pick<TestConfig, 'mode'> & Partial<TestConfig>): P
 const lengthLabel = (c: TestConfig) =>
   c.mode === 'time' ? `${c.duration}s` : c.mode === 'rhythm' ? `${c.count}n@${c.bpm ?? DEFAULT_CONFIG.bpm}` : `${c.count}n`
 
-/**
- * Groups results that are comparable for personal bests: mode, length, clef and practice type.
- * Range, key, accidentals and octave strictness deliberately don't split bests. Rhythm includes
- * the tempo, since that's what sets its difficulty. Tests with note names always visible are
- * reading-with-help, and learn-mode tests use only a few notes, so each gets its own group.
- */
 export function configKey(c: TestConfig): string {
   return `${c.mode}-${lengthLabel(c)}-${c.clef}-${practiceOf(c)}${c.names === 'always' ? '-names' : ''}${c.learn ? '-learn' : ''}`
 }
@@ -133,7 +113,6 @@ export function describeConfig(c: TestConfig): string {
   return `${c.count} notes · ${c.clef}${extra}`
 }
 
-/** The test screen's title: what you're about to read, in one line. */
 export function testTitle(c: TestConfig): string {
   const length =
     c.mode === 'time' ? `${c.duration} seconds` : c.mode === 'rhythm' ? `${c.count} notes at ${c.bpm} bpm` : `${c.count} notes`

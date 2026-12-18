@@ -2,11 +2,6 @@ import { isBlackKey, midiToName, pitchClass } from '../lib/music/notes'
 import { useKeyboardLayout } from './keyboardLayout'
 import { missScore, rankWeakest, type NoteStat } from '../lib/test/scoring'
 
-/**
- * Weak notes on a keyboard: each key is tinted by its miss rate (a name shown after hesitating
- * counts as half a miss), so where the trouble sits on the instrument is seen, not only read.
- * The five weakest are listed beside it with their figures.
- */
 export function WeakNotes({ stats, testId }: { stats: NoteStat[]; testId?: string }) {
   const lo = stats.length ? Math.min(...stats.map((n) => n.midi)) : 60
   const hi = stats.length ? Math.max(...stats.map((n) => n.midi)) : 72
@@ -15,7 +10,6 @@ export function WeakNotes({ stats, testId }: { stats: NoteStat[]; testId?: strin
   const byMidi = new Map(stats.map((n) => [n.midi, n]))
   const weakest = rankWeakest(stats)
   const rate = (n: NoteStat | undefined) => (n ? Math.min(1, missScore(n) / Math.max(n.seen, 1)) : 0)
-  // Played without trouble: a plain white key. Any misses: the error hue, stronger with the rate.
   const tint = (n: NoteStat | undefined) =>
     !n
       ? undefined

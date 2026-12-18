@@ -1,7 +1,3 @@
-/**
- * Imported songs and best song scores, in localStorage behind TanStack Query (like prefs and
- * history). Built-in songs aren't stored; they ship with the app.
- */
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { BUILTIN_SONGS } from '../songs/builtin'
 import type { Song } from '../songs/song'
@@ -10,10 +6,8 @@ const SONGS_KEY = 'monkeypiano:songs:v1'
 const BEST_KEY = 'monkeypiano:song-best:v1'
 const START_KEY = 'monkeypiano:song-start:v1'
 
-/** Best accuracy (%) per song, mode and hand choice, e.g. "ode-to-joy:wait:right". */
 export type SongBests = Record<string, number>
 export const bestKey = (songId: string, mode: string, hands: string) => `${songId}:${mode}:${hands}`
-/** Best for one section: the song's key, the section size in bars and the section's number. */
 export const sectionBestKey = (songKey: string, size: number, section: number) => `section:${songKey}:${size}:${section}`
 
 function read<T>(key: string, fallback: T): T {
@@ -43,7 +37,6 @@ export function useImportSong() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (song: Song) => {
-      // Throws when storage is full; the caller shows the message.
       localStorage.setItem(SONGS_KEY, JSON.stringify([...importedSongs(), song]))
       return song
     },
@@ -61,7 +54,6 @@ export function useDeleteSong() {
   })
 }
 
-/** Saves a score if it beats the stored best; resolves to whether it did. */
 export function useSaveSongBest() {
   const qc = useQueryClient()
   return useMutation({
@@ -76,7 +68,6 @@ export function useSaveSongBest() {
   })
 }
 
-/** Where each song starts (seconds into it), when you've moved its start past an intro. */
 export type SongStarts = Record<string, number>
 
 export const songStartsQuery = queryOptions({

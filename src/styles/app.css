@@ -1,28 +1,19 @@
-/*
- * Monkeypiano. One text face (Instrument Sans) and one figure face (JetBrains Mono, for
- * timers, scores and note names: the Monkeytype nod). Type scale 12 / 14 / 16 / 24, figures
- * up to 40; 11 and 9 only for labels printed on piano keys. Every theme: one ground, one ink,
- * one accent; text greys at 4.5:1 or better. The accent means "this is where you are": the
- * current note, the live figures, focus. Chosen options are a pressed key, not a colour.
- */
-
-/* ---------- themes ---------- */
 :root,
 [data-theme='midnight'] {
   --bg: #16181d;
-  --surface: #1f2229; /* panels, the options sheet, segmented tracks */
-  --raise: #2a2e37; /* active segment, white keys, table rules */
+  --surface: #1f2229;
+  --raise: #2a2e37;
   --text: #e3e5ea;
-  --sub: #969cab; /* secondary text: 6.0:1 on --bg, 5.4:1 on --surface */
-  --dim: #5d6372; /* non-text marks only: outlines, the next-line preview */
+  --sub: #969cab;
+  --dim: #5d6372;
   --main: #e2b714;
   --correct: #7fbf7f;
   --error: #ec6b75;
   --staff: #a3a9b6;
-  --key-white: #e8e9ec; /* keys in the test's range */
-  --key-ink: #3a3d45; /* labels on those keys */
-  --key-off: #2a2e37; /* keys outside the range */
-  --key-gap: #16181d; /* between white keys */
+  --key-white: #e8e9ec;
+  --key-ink: #3a3d45;
+  --key-off: #2a2e37;
+  --key-gap: #16181d;
   --key-black: #0f1014;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M.75.75 4 4 7.25.75' fill='none' stroke='%23969cab' stroke-width='1.5'/%3E%3C/svg%3E");
   color-scheme: dark;
@@ -72,7 +63,6 @@
   --radius: 6px;
 }
 
-/* ---------- base ---------- */
 * {
   box-sizing: border-box;
 }
@@ -84,7 +74,7 @@ body {
   font-family: var(--font);
   font-size: 16px;
   line-height: 1.5;
-  font-variant-numeric: tabular-nums; /* figures that update or line up must not jitter */
+  font-variant-numeric: tabular-nums;
   transition: background 0.2s, color 0.2s;
 }
 h1,
@@ -135,7 +125,6 @@ kbd {
   padding: 1px 6px;
   border-radius: 4px;
 }
-/* Dropdowns: a flat surface with a drawn chevron, as tall as a row of options. */
 select {
   appearance: none;
   background-color: var(--surface);
@@ -192,10 +181,9 @@ select option {
   gap: 32px;
 }
 .main {
-  min-width: 0; /* let wide children (the staff, tables) shrink instead of widening the page */
+  min-width: 0;
 }
 
-/* ---------- header / footer ---------- */
 .header {
   display: flex;
   align-items: center;
@@ -294,12 +282,6 @@ select option {
   color: var(--error);
 }
 
-/* ---------- shared controls ---------- */
-/*
- * Options are words. The chosen one is in ink with a 1px accent line exactly as wide as its
- * label; the rest are grey. One mark for every selection: a choice, a toggle, a section.
- * Toggles (several on at once) carry the same line; the gaps keep each one its own.
- */
 .choice {
   display: inline-flex;
   flex-wrap: wrap;
@@ -307,7 +289,7 @@ select option {
 }
 .opt {
   color: var(--sub);
-  padding: 6px 0 5px; /* the line sits on the label's own bottom edge, 32px tall in all */
+  padding: 6px 0 5px;
   border-bottom: 1px solid transparent;
   font-size: 14px;
   transition: color 0.12s, border-color 0.12s;
@@ -366,7 +348,6 @@ input[type='range'] {
   max-width: 100%;
 }
 
-/* ---------- test page ---------- */
 .play-page,
 .test-page {
   display: flex;
@@ -391,13 +372,13 @@ input[type='range'] {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px 32px; /* groups of word options need air between them, having no boxes */
+  gap: 8px 32px;
 }
 .header-slot:empty {
   display: none;
 }
 .header-slot + .midi-status {
-  margin-left: -16px; /* half the header's gap: the two read as one group */
+  margin-left: -16px;
 }
 .listen {
   display: inline-flex;
@@ -414,7 +395,7 @@ input[type='range'] {
   background: var(--raise);
 }
 .listen-icon {
-  font-size: 10px; /* a glyph, sized to sit on the text's x-height */
+  font-size: 10px;
   color: var(--sub);
 }
 .listen[aria-pressed='true'],
@@ -435,7 +416,6 @@ input[type='range'] {
 .play-page .quick .control-label {
   flex: none;
 }
-/* While a song plays the practise row stays (it shows the section playing), only quieter. */
 .play-page .quick {
   transition: opacity 0.3s;
 }
@@ -464,7 +444,6 @@ input[type='range'] {
 .quick {
   transition: opacity 0.3s;
 }
-/* While playing, only the staff and the live figures stay. */
 .status-running .quick,
 .status-running .options,
 .status-running .kb-hint {
@@ -477,7 +456,7 @@ input[type='range'] {
 
 .options {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); /* room for the range presets on one line */
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: 24px 48px;
   background: var(--surface);
   border-radius: 8px;
@@ -497,7 +476,7 @@ input[type='range'] {
 .field {
   display: grid;
   grid-template-columns: 120px minmax(0, 1fr);
-  align-items: baseline; /* level with the first line of options when they wrap */
+  align-items: baseline;
   gap: 12px;
 }
 .field-label {
@@ -604,7 +583,6 @@ input[type='range'] {
   }
 }
 .staff .mp-name text {
-  /* Explicit: the VexFlow SVG otherwise lends its stroke and font to these. */
   fill: var(--sub);
   stroke: none;
   font-family: var(--figures);
@@ -653,7 +631,6 @@ input[type='range'] {
   transition: opacity 0.3s;
 }
 
-/* ---------- piano ---------- */
 .piano-wrap {
   display: flex;
   flex-direction: column;
@@ -678,7 +655,9 @@ input[type='range'] {
   flex: none;
   background: var(--key-white);
   border-radius: 0 0 4px 4px;
-  border-right: 2px solid var(--key-gap); /* the gap; a margin would overflow the computed width */
+  /* eslint-disable-next-line local/no-comments */
+  /* The gap is a border: a margin would overflow the computed key width. */
+  border-right: 2px solid var(--key-gap);
 }
 .key.off {
   cursor: default;
@@ -687,7 +666,6 @@ input[type='range'] {
   background: var(--key-off);
 }
 .key.white.off .label {
-  /* readable on the dark keys in every theme */
   color: color-mix(in srgb, var(--key-white) 55%, var(--key-off));
 }
 .key.black {
@@ -730,7 +708,7 @@ input[type='range'] {
   margin-top: 6px;
 }
 .kb-letters.two-rows {
-  height: 46px; /* black-key caps above, white-key caps below, like the keys themselves */
+  height: 46px;
 }
 .kb-letters .cap {
   position: absolute;
@@ -746,7 +724,7 @@ input[type='range'] {
   border-radius: 4px;
   background: var(--main);
   color: var(--bg);
-  border-bottom: 2px solid color-mix(in srgb, var(--main) 65%, #000); /* the keycap's lip */
+  border-bottom: 2px solid color-mix(in srgb, var(--main) 65%, #000);
 }
 .kb-letters .cap.on-black {
   bottom: 24px;
@@ -755,7 +733,6 @@ input[type='range'] {
   border-bottom-color: color-mix(in srgb, var(--raise) 60%, #000);
 }
 
-/* ---------- pages (results, history, settings) ---------- */
 .page-head {
   display: flex;
   flex-direction: column;
@@ -780,7 +757,6 @@ input[type='range'] {
   font-size: 14px;
 }
 
-/* figures: label above value, values in the figure face */
 .figure {
   display: flex;
   flex-direction: column;
@@ -840,7 +816,6 @@ dl {
   margin-top: 40px;
 }
 
-/* weak notes: keyboard heatmap + table */
 .weak {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
@@ -910,7 +885,7 @@ td.num {
   text-align: right;
 }
 th.num {
-  font-family: var(--font); /* headers are words; only the figures take the figure face */
+  font-family: var(--font);
 }
 td.num {
   font-family: var(--figures);
@@ -919,7 +894,6 @@ td.num {
   font-family: var(--figures);
 }
 
-/* ---------- settings ---------- */
 .settings-section {
   font-size: 16px;
   margin: 32px 0 4px;
@@ -981,7 +955,6 @@ td.num {
   margin-top: 48px;
 }
 
-/* ---------- narrow screens ---------- */
 @media (max-width: 860px) {
   .options {
     grid-template-columns: 1fr;
@@ -1008,7 +981,7 @@ td.num {
     gap: 12px 16px;
   }
   .nav {
-    order: 1; /* its own row under the logo and the MIDI dot */
+    order: 1;
     flex-basis: 100%;
     gap: 20px;
   }
@@ -1016,7 +989,7 @@ td.num {
     font-size: 9px;
   }
   .key.black .label {
-    display: none; /* too narrow for a name */
+    display: none;
   }
   .midi-label {
     display: none;
@@ -1050,7 +1023,6 @@ td.num {
   }
 }
 
-/* ---------- songs ---------- */
 .import {
   display: flex;
   flex-wrap: wrap;
@@ -1059,7 +1031,7 @@ td.num {
   margin: 24px 0;
 }
 .import-note {
-  font-size: 14px; /* like the page intro above it */
+  font-size: 14px;
 }
 .song-cell {
   display: flex;
@@ -1068,7 +1040,7 @@ td.num {
 }
 .song-title {
   font-weight: 500;
-  color: var(--text); /* a list of links: plain until pointed at, so no row shouts */
+  color: var(--text);
   transition: color 0.12s;
 }
 .song-title:hover {
@@ -1079,13 +1051,12 @@ td.num {
   display: flex;
   justify-content: center;
   min-width: 0;
-  margin-bottom: -16px; /* the bars meet the keys */
+  margin-bottom: -16px;
 }
 .waterfall-box {
   flex: none;
   min-height: 160px;
   overflow: hidden;
-  /* Drag the bottom-right corner to make it taller or shorter; the height is remembered. */
   resize: vertical;
   border-bottom: 2px solid var(--main);
 }
@@ -1146,9 +1117,8 @@ td.num {
   color: var(--sub);
   font-size: 14px;
 }
-/* Long songs have dozens of sections: one line that scrolls sideways, never a wrapped grid. */
 .section-tabs {
-  position: relative; /* offsetParent for keeping the current tab in view */
+  position: relative;
   flex-wrap: nowrap;
   gap: 0 12px;
   min-width: 0;
@@ -1164,32 +1134,29 @@ td.num {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-/* "whole song" stays put while the numbers scroll under it. */
 .section-tabs .opt:first-child {
   position: sticky;
   left: 0;
   z-index: 1;
   background: var(--bg);
   padding-right: 8px;
-  margin-right: -8px; /* the ground behind it hides the numbers scrolling under */
+  margin-right: -8px;
 }
 .section-tabs[data-more-left='true'] .opt:first-child {
   box-shadow: 12px 0 8px -8px var(--bg);
 }
 .section-tabs[data-more-right='true'] {
-  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); /* taste-skill-ignore: an edge mask, so no tab shows cut in half */
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
 }
 .section-tabs .opt.learned:not(.active) {
   color: var(--correct);
 }
-/* Eight notes a line, drawn no wider than this: wider only blows the staff up past the fold. */
 .song-staff {
   width: 100%;
   max-width: 880px;
   margin-inline: auto;
 }
 .song-staff.expanded {
-  /* Drag the bottom-right corner to make it taller or shorter; the height is remembered. */
   height: 70vh;
   min-height: 160px;
   resize: vertical;
@@ -1210,12 +1177,10 @@ td.num {
 .song-staff .mp-note.outside {
   opacity: 0.35;
 }
-/* The start bar: a dropdown button, and a short list of bars with their first notes. */
 .bar-picker {
   position: relative;
 }
 .bar-picker-button {
-  /* the same look as a select */
   height: 32px;
   padding: 0 28px 0 12px;
   border-radius: var(--radius);
@@ -1288,7 +1253,7 @@ td.num {
 }
 
 .bar-step {
-  min-width: 6ch; /* columns line up from bar to bar: "F#4+3" is the widest */
+  min-width: 6ch;
 }
 .bar-more,
 .bar-rest {

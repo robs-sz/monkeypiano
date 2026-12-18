@@ -1,11 +1,3 @@
-/**
- * Computer-keyboard fallback, DAW-style. Physical key codes, so it works on any layout:
- *
- *    W E   T Y U   O        ← black keys
- *   A S D F G H J K L       ← white keys, A = C
- *
- * Z / X shift the octave down / up.
- */
 import { createStore } from '@tanstack/react-store'
 import { emitNote } from './bus'
 
@@ -14,7 +6,6 @@ const CODE_TO_OFFSET: Record<string, number> = {
   KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12, KeyO: 13, KeyL: 14,
 }
 
-/** The letters on the keys, in pitch order, with their offset from the octave's C (for display). */
 export const KEY_LETTERS: { letter: string; offset: number }[] = Object.entries(CODE_TO_OFFSET).map(([code, offset]) => ({
   letter: code.replace('Key', '').toLowerCase(),
   offset,
@@ -25,7 +16,6 @@ export const keyboardStore = createStore({ octave: 4 })
 export const setKeyboardOctave = (octave: number) =>
   keyboardStore.setState(() => ({ octave: Math.min(7, Math.max(1, octave)) }))
 
-/** MIDI note for a key code at the given octave, or null if the key isn't mapped. */
 export function codeToMidi(code: string, octave: number): number | null {
   const off = CODE_TO_OFFSET[code]
   return off === undefined ? null : (octave + 1) * 12 + off
@@ -46,7 +36,6 @@ export function handleKeyDown(e: KeyboardEvent): boolean {
   return true
 }
 
-/** Installs the global listener; returns a cleanup function. */
 export function installComputerKeyboard(): () => void {
   const listener = (e: KeyboardEvent) => {
     if (handleKeyDown(e)) e.preventDefault()

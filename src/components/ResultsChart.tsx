@@ -1,7 +1,6 @@
 import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from 'recharts'
 import type { SecondSample } from '../lib/test/scoring'
 
-/** NPM (running average) and raw per-second rate, with errors as dots on a second axis. */
 export function ResultsChart({ data }: { data: SecondSample[] }) {
   const errors = data.map((d) => ({ ...d, errors: d.errors > 0 ? d.errors : null }))
   return (

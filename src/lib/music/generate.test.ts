@@ -82,7 +82,6 @@ describe('generateSteps', () => {
   it('favours heavily weighted notes', () => {
     const steps = midis({ ...opts, weights: { 64: 50 } }, 1000, 2)
     const e = steps.filter((s) => s[0] === 64).length
-    // E can't repeat back-to-back, so at most ~half; uniform would be ~1/8.
     expect(e / steps.length).toBeGreaterThan(0.35)
   })
 

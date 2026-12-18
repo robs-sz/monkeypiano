@@ -45,7 +45,7 @@ function ResultsPage() {
     )
   }
 
-  const config = { ...DEFAULT_CONFIG, ...result.config } // results saved before newer options existed
+  const config = { ...DEFAULT_CONFIG, ...result.config }
   const group = configKey(config)
   const sameKey = history.filter((r) => configKey({ ...DEFAULT_CONFIG, ...r.config }) === group)
   const best = personalBests(history).get(group)

@@ -1,9 +1,5 @@
 import { expect, type Page } from '@playwright/test'
 
-/**
- * Replaces navigator.requestMIDIAccess with a fake MIDIAccess before the app loads.
- * Exposes window.__midi.{noteOn, noteOff, plug, unplug} to drive it from tests.
- */
 export async function mockMidi(page: Page, opts: { connected?: boolean; unsupported?: boolean } = {}) {
   await page.addInitScript(({ connected, unsupported }) => {
     if (unsupported) {
@@ -43,22 +39,19 @@ export async function mockMidi(page: Page, opts: { connected?: boolean; unsuppor
   }, { connected: opts.connected ?? true, unsupported: opts.unsupported ?? false })
 }
 
-/** MIDI notes of the current step (one for single notes, several for chords). */
 export async function currentNotes(page: Page): Promise<number[]> {
   const staff = page.getByTestId('staff')
-  await expect(staff).toHaveAttribute('data-current-midi', /\d/) // drawn once the music font loads
+  await expect(staff).toHaveAttribute('data-current-midi', /\d/)
   return (await staff.getAttribute('data-current-midi'))!.split(',').map(Number)
 }
 
 export const currentMidi = async (page: Page) => (await currentNotes(page))[0]!
 
-/** Plays every note of the current step over MIDI. */
 export async function playCurrent(page: Page) {
   const notes = await currentNotes(page)
   await page.evaluate((ns) => ns.forEach((n) => (window as any).__midi.noteOn(n)), notes)
 }
 
-/** Counts oscillators started, to check which sounds play without listening. */
 export async function countOscillators(page: Page) {
   await page.addInitScript(() => {
     ;(window as any).__osc = 0

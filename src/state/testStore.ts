@@ -1,7 +1,3 @@
-/**
- * Live test state. One TanStack Store holding the pure engine state; components subscribe
- * with selectors (e.g. just `errors`) so a note-on only re-renders what changed.
- */
 import { createStore } from '@tanstack/react-store'
 import { DEFAULT_CONFIG, type TestConfig } from '../lib/test/config'
 import { createTest, playNote, revealName, tick } from '../lib/test/engine'

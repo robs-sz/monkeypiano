@@ -3,16 +3,12 @@ import { startMetronome, unlockAudio } from '../audio/audio'
 import { onNote } from '../input/bus'
 import { latencyFromTaps } from '../lib/test/calibrate'
 
-const BEAT_MS = 600 // 100 bpm
+const BEAT_MS = 600
 const COUNT_IN = 4
 const TAPS = 8
 
-/**
- * Timing calibration: four clicks to get ready, then eight to tap along to, on any key, MIDI
- * key or the space bar. Saves the median delay from click to tap.
- */
 export function Calibrate({ latencyMs, onSave }: { latencyMs: number; onSave: (ms: number) => void }) {
-  const [taps, setTaps] = useState<number | null>(null) // null: not running
+  const [taps, setTaps] = useState<number | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const stop = useRef<(() => void) | null>(null)
   useEffect(() => () => stop.current?.(), [])
@@ -21,7 +17,6 @@ export function Calibrate({ latencyMs, onSave }: { latencyMs: number; onSave: (m
     unlockAudio()
     setMessage(null)
     setTaps(0)
-    // Beat 0 is one beat from now; beats 0–3 count in, 4–11 are the ones to tap.
     const anchor = performance.now() + BEAT_MS
     const clicks = Array.from({ length: TAPS }, (_, i) => anchor + (COUNT_IN + i) * BEAT_MS)
     const times: number[] = []

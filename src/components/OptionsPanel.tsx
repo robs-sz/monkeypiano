@@ -10,7 +10,6 @@ export const clefOptions = (grandDisabled: boolean) =>
       : { value: c, label: c },
   )
 
-/** One-click ranges for the clef; the matching one is highlighted. */
 export function RangePresets({
   clef,
   low,
@@ -51,10 +50,6 @@ export function Field({ label, children }: { label: string; children: React.Reac
   )
 }
 
-/**
- * Everything about a test beyond its length, in two groups: what you read, and how it plays.
- * Opened from the title row (or Esc); every change applies at once and restarts the test.
- */
 export function OptionsPanel({
   config,
   onChange,
@@ -62,7 +57,6 @@ export function OptionsPanel({
 }: {
   config: TestConfig
   onChange: (p: Partial<TestConfig>) => void
-  /** No MIDI keyboard: the grand staff can't be played on the computer keyboard. */
   grandDisabled?: boolean
 }) {
   return (

@@ -1,11 +1,3 @@
-/**
- * All app sounds, synthesized with the Web Audio API (no samples to download, no Tone.js):
- * piano-like tones, metronome clicks and short feedback sounds.
- *
- * Browsers only allow audio after a user gesture on the page. The context is created lazily
- * and resumed on the first key press or click (see `unlockAudio`). A MIDI note alone does
- * not count as a gesture.
- */
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
 let volume = 0.7
@@ -27,19 +19,16 @@ export function setVolume(v: number): void {
   if (master) master.gain.value = volume
 }
 
-/** Call from user-gesture handlers so later sounds (incl. ones triggered by MIDI) can play. */
 export function unlockAudio(): void {
   audio()
 }
 
-/** Converts a performance.now() timestamp to AudioContext time. */
 function toCtxTime(c: AudioContext, perfMs: number): number {
   return c.currentTime + Math.max(0, perfMs - performance.now()) / 1000
 }
 
 const freq = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
 
-/** A short, soft piano-ish tone: a few decaying partials through a closing low-pass. */
 export function playTone(midis: number | number[], durationS = 1.2): void {
   const a = audio()
   if (!a) return
@@ -73,7 +62,6 @@ export function playTone(midis: number | number[], durationS = 1.2): void {
   }
 }
 
-/** Metronome click at a given performance.now() time; accented clicks are higher. */
 export function playClick(accent: boolean, atPerfMs = performance.now()): void {
   const a = audio()
   if (!a) return
@@ -91,7 +79,6 @@ export function playClick(accent: boolean, atPerfMs = performance.now()): void {
   osc.stop(t + 0.05)
 }
 
-/** Feedback: a soft high tick for a correct step, a short low buzz for an error. */
 export function playFeedback(kind: 'ok' | 'error'): void {
   const a = audio()
   if (!a) return
@@ -116,13 +103,6 @@ export function playFeedback(kind: 'ok' | 'error'): void {
   osc.stop(t + 0.2)
 }
 
-/**
- * Metronome locked to a beat grid: beat k sounds at `anchorMs + k * beatMs` (performance.now()
- * time), so it lines up with rhythm-mode scoring. Uses a short look-ahead scheduler, so clicks
- * are timed by the audio clock rather than by timers. Beats before `firstBeat` stay silent
- * (beat 0 is usually your own first note; a count-in starts at a negative beat). Accents fall on
- * every bar's first beat. Returns a stop function.
- */
 export function startMetronome(anchorMs: number, beatMs: number, firstBeat = 1, beatsPerBar = 4): () => void {
   if (!audio()) return () => {}
   const LOOKAHEAD_MS = 120

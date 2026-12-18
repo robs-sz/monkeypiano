@@ -1,4 +1,3 @@
-/** Type-safe search params for the test route, so a test setup is shareable as a URL. */
 import { z } from 'zod'
 import { nameToMidi, noteId } from '../music/notes'
 import type { Prefs } from '../persist/storage'
@@ -12,7 +11,6 @@ const noteName = z.string().refine((s) => nameToMidi(s) !== null)
 
 const bool = z.union([z.boolean(), z.enum(['true', 'false']).transform((s) => s === 'true')])
 
-// Every field is optional and silently dropped when invalid: a bad URL still opens a test.
 export const testSearchSchema = z.object({
   mode: z.enum(MODES).optional().catch(undefined),
   duration: literalUnion(DURATIONS).optional().catch(undefined),
@@ -33,7 +31,6 @@ export const testSearchSchema = z.object({
 
 export type TestSearch = z.infer<typeof testSearchSchema>
 
-/** URL params win, then saved prefs. An inverted range is swapped. */
 export function resolveConfig(search: TestSearch, prefs: Prefs): TestConfig {
   const base = prefs.config
   const clef = search.clef ?? base.clef
@@ -59,7 +56,6 @@ export function resolveConfig(search: TestSearch, prefs: Prefs): TestConfig {
   }
 }
 
-/** The full search for a config, e.g. for "share this test" links. */
 export function configToSearch(c: TestConfig): Required<TestSearch> {
   return {
     mode: c.mode,

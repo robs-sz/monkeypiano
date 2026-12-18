@@ -13,7 +13,7 @@ describe('notes', () => {
     expect(midiToName(60)).toBe('C4')
     expect(midiToName(61)).toBe('C#4')
     expect(midiToName(61, 'flat')).toBe('Db4')
-    expect(midiToName(60, 'flat')).toBe('C4') // white keys ignore the preference
+    expect(midiToName(60, 'flat')).toBe('C4')
     expect(midiToName(21)).toBe('A0')
   })
 
@@ -45,8 +45,8 @@ describe('notes', () => {
   it('prints accidentals relative to the key signature', () => {
     expect(accidentalGlyph({ midi: 60, spelling: 'natural' })).toBeNull()
     expect(accidentalGlyph({ midi: 66, spelling: 'flat' })).toBe('b')
-    expect(accidentalGlyph({ midi: 66, spelling: 'sharp' }, 1)).toBeNull() // F# in G major
-    expect(accidentalGlyph({ midi: 65, spelling: 'natural' }, 1)).toBe('n') // F natural in G major
+    expect(accidentalGlyph({ midi: 66, spelling: 'sharp' }, 1)).toBeNull()
+    expect(accidentalGlyph({ midi: 65, spelling: 'natural' }, 1)).toBe('n')
     expect(accidentalGlyph({ midi: 70, spelling: 'flat' }, -1)).toBeNull()
   })
 

@@ -14,11 +14,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function Root() {
   const { data: prefs } = useSuspenseQuery(prefsQuery)
-  // Before children render, so every note name below uses the chosen naming.
   setMiddleCOctave(prefs.middleC)
   setKeyShift(prefs.keyShift)
   const savePrefs = useSavePrefs()
-  // Tab / Enter restart only where something plays: the test and a song.
   const path = useRouterState({ select: (s) => s.location.pathname })
   const restartKeys = path === '/' || path === '/play'
 
@@ -55,7 +53,6 @@ function Root() {
             settings
           </Link>
         </nav>
-        {/* Page actions next to the MIDI status: the song player puts its listen button here. */}
         <div className="header-slot" id="header-slot" />
         <MidiStatus />
       </header>

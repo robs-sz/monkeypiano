@@ -3,12 +3,11 @@ import { useEffect, useState } from 'react'
 import { elapsedMs } from '../lib/test/engine'
 import { testStore } from '../state/testStore'
 
-/** Ticks a local clock only while the test runs, without touching the store. */
 function useNow(active: boolean, ms = 200) {
   const [now, setNow] = useState(() => performance.now())
   useEffect(() => {
     if (!active) return
-    setNow(performance.now()) // don't show a stale time until the first tick
+    setNow(performance.now())
     const id = setInterval(() => setNow(performance.now()), ms)
     return () => clearInterval(id)
   }, [active, ms])
@@ -29,7 +28,6 @@ export function LiveStats() {
 
   const bpm = useSelector(testStore, (s) => s.config.bpm)
   const elapsed = status === 'ready' ? 0 : elapsedMs(testStore.state, now)
-  // Rhythm mode: beats left in the count-in, until beat 0.
   const countIn = mode === 'rhythm' && startedAt !== null && now < startedAt ? Math.ceil((startedAt - now) / (60000 / bpm)) : 0
   const progress =
     countIn > 0
