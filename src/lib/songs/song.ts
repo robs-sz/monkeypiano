@@ -79,8 +79,10 @@ export function startChoices(song: Pick<Song, 'notes' | 'bars'>, hands: HandChoi
     .map((time, i) => {
       const next = starts[i + 1] ?? Infinity
       const inBar = steps.filter((s) => s.time >= time - STEP_TOLERANCE_S && s.time < next - STEP_TOLERANCE_S)
-      const preview = inBar.slice(0, 4).map((s) => s.notes.map((n) => midiToName(n.midi)).join('+'))
-      return { time, bar: i + 1, preview: preview.join(' ') }
+      // Each step's notes, lowest first, without repeats (both hands can share a key).
+      const names = inBar.map((s) => [...new Set(s.notes.map((n) => n.midi))].sort((a, b) => a - b).map((m) => midiToName(m)))
+      const preview = names.slice(0, 4).map((n) => n.join('+'))
+      return { time, bar: i + 1, preview: preview.join(' '), steps: names }
     })
     .filter((c) => c.preview || c.bar === 1 || Math.abs(c.time - current) < 0.001)
 }

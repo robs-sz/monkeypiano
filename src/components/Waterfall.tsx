@@ -5,8 +5,14 @@ import { handPlays, type HandChoice, type SongNote } from '../lib/songs/song'
 import { useKeyboardLayout } from './keyboardLayout'
 
 /** Height of one second of song, in px. */
-const PX_PER_S = 150
+/** The falling notes always show this much of the song, whatever their height: the lead-in and a beat. */
+const WINDOW_S = 3
+/** The wheel looks ahead at this rate (pixels of wheel per second of song), at any height. */
+const WHEEL_PX_PER_S = 150
 const DEFAULT_HEIGHT = 480
+const MIN_HEIGHT = 160
+/** Kept free under the falling notes when sizing them to the window: the keys and some air. */
+const FIT_BELOW = 140
 const HEIGHT_KEY = 'monkeypiano:waterfall-height:v1'
 
 export interface WaterfallHandle {
@@ -35,12 +41,23 @@ export const Waterfall = forwardRef<
   const lastPosition = useRef(-Infinity)
   const songEnd = notes.reduce((a, n) => Math.max(a, n.time + n.duration), 0)
 
-  // Height: as last dragged, followed as it's dragged.
+  // Height: as last dragged, followed as it's dragged. Never dragged: what the window has left
+  // above the keyboard, so the staff, the falling notes and the keys fit one screen.
   useLayoutEffect(() => {
     const el = box.current
     if (!el) return
     const saved = Number(localStorage.getItem(HEIGHT_KEY))
-    el.style.height = `${saved > 0 ? saved : DEFAULT_HEIGHT}px`
+    const fit = () => {
+      const room = window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - FIT_BELOW
+      el.style.height = `${Math.round(Math.min(DEFAULT_HEIGHT, Math.max(MIN_HEIGHT, room)))}px`
+      height.current = el.clientHeight // so the observer below doesn't keep it as a drag
+    }
+    if (saved > 0) el.style.height = `${saved}px`
+    else {
+      fit()
+      // Again once the staff above is drawn (it waits for the music font) and has its height.
+      void document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(fit)))
+    }
     height.current = el.clientHeight
     const ro = new ResizeObserver(() => {
       if (el.clientHeight === height.current) return
@@ -56,7 +73,7 @@ export const Waterfall = forwardRef<
     const el = box.current
     if (!el) return
     const onWheel = (e: WheelEvent) => {
-      const next = Math.min(Math.max(0, songEnd), Math.max(0, ahead.current - e.deltaY / PX_PER_S))
+      const next = Math.min(Math.max(0, songEnd), Math.max(0, ahead.current - e.deltaY / WHEEL_PX_PER_S))
       if (next === ahead.current) return
       e.preventDefault()
       ahead.current = next
@@ -79,6 +96,7 @@ export const Waterfall = forwardRef<
         const ctx = c?.getContext('2d')
         if (!c || !ctx) return
         const H = height.current
+        const pxPerS = H / WINDOW_S
         const dpr = window.devicePixelRatio || 1
         if (c.width !== Math.round(width * dpr) || c.height !== Math.round(H * dpr)) {
           c.width = Math.round(width * dpr)
@@ -114,8 +132,8 @@ export const Waterfall = forwardRef<
         ctx.textBaseline = 'bottom'
         const doneBefore = s.steps[s.index]?.time ?? Infinity
         for (const n of notes) {
-          const bottom = H - (n.time - view) * PX_PER_S
-          const top = bottom - Math.max(n.duration * PX_PER_S, 8)
+          const bottom = H - (n.time - view) * pxPerS
+          const top = bottom - Math.max(n.duration * pxPerS, 8)
           if (bottom < 0 || top > H) continue
           const black = isBlackKey(n.midi)
           const x = black ? blackLeft(n.midi) + 1 : whites.indexOf(n.midi) * keyW + 2
@@ -129,7 +147,7 @@ export const Waterfall = forwardRef<
           if (names && bottom - top >= 14) {
             // At the bar's lower end, the part that reaches the key first.
             ctx.fillStyle = bg
-            ctx.fillText(midiToName(n.midi).replace('#', '♯'), x + w / 2, bottom - 2, w)
+            ctx.fillText(midiToName(n.midi).replace('#', '♯'), x + w / 2, bottom - 2, w) // taste-skill-ignore: the sharp sign
           }
         }
         ctx.globalAlpha = 1

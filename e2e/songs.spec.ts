@@ -14,11 +14,18 @@ async function playStep(page: Page) {
   await expect(page.getByTestId('song-progress')).not.toHaveText(before!)
 }
 
+/** Hands, speed, what shows, section size and start bar are in the options panel (Esc). */
+async function openOptions(page: Page) {
+  const button = page.getByRole('button', { name: /^options/ })
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click()
+}
+
 test('wait mode: play a song through with the right hand', async ({ page }) => {
   await mockMidi(page)
   await page.goto('/songs')
   await page.getByRole('link', { name: 'Twinkle, Twinkle, Little Star' }).click()
   await expect(page.getByRole('heading', { name: 'Twinkle, Twinkle, Little Star' })).toBeVisible()
+  await openOptions(page)
   await page.getByRole('radiogroup', { name: 'hands' }).getByRole('radio', { name: 'right hand' }).click()
   await expect(page).toHaveURL(/hands=right/)
   await expect(page.getByTestId('waterfall')).toBeVisible()
@@ -68,6 +75,7 @@ test('listen, key names, and switching the staff and falling notes off', async (
   await page.getByText('the song as key names').click()
   await expect(page.getByTestId('song-text').locator('pre')).toContainText('C4 C4 G4 G4 A4 A4 G4')
 
+  await openOptions(page)
   await page.getByRole('button', { name: 'names' }).click()
   await expect(page).toHaveURL(/names=off/)
   await expect(page.locator('[data-testid="piano"] [data-midi="67"] .label')).toHaveCount(0)
@@ -94,6 +102,7 @@ test('sections: a learned section moves on, a missed one loops', async ({ page }
   await mockMidi(page)
   await page.goto('/play?song=twinkle&hands=right')
   const sections = page.getByRole('radiogroup', { name: 'section', exact: true })
+  await openOptions(page)
   await page.getByRole('radiogroup', { name: 'section size' }).getByRole('radio', { name: '1 bar' }).click()
   await sections.getByRole('radio', { name: 'section 1', exact: true }).click()
   await expect(page).toHaveURL(/bars=1/)
@@ -119,6 +128,7 @@ test('whole score: every line of the staff, scrollable, following the song', asy
   await mockMidi(page)
   await page.goto('/play?song=twinkle&hands=right')
   await expect(page.locator('[data-testid="song-staff"] .staff-line')).toHaveCount(1)
+  await openOptions(page)
   await page.getByRole('button', { name: 'whole score' }).click()
   await expect(page).toHaveURL(/score=on/)
   const lines = page.locator('[data-testid="song-staff"] .staff-line')
@@ -152,6 +162,7 @@ test('whole score turns the staff on, and the staff off turns it off', async ({ 
   await mockMidi(page)
   await page.goto('/play?song=twinkle&staff=off')
   await expect(page.getByTestId('song-staff')).toHaveCount(0)
+  await openOptions(page)
   await page.getByRole('button', { name: 'whole score' }).click()
   await expect(page).toHaveURL(/staff=on/)
   await expect(page.locator('[data-testid="song-staff"] .staff-line')).not.toHaveCount(1)
@@ -162,9 +173,12 @@ test('whole score turns the staff on, and the staff off turns it off', async ({ 
 
 test('falling notes: taller, and scrolling up looks ahead while the song plays', async ({ page }) => {
   await mockMidi(page)
+  await page.setViewportSize({ width: 1440, height: 900 }) // a laptop
   await page.goto('/play?song=twinkle')
   const box = page.getByTestId('waterfall-box')
-  expect((await box.boundingBox())!.height).toBeGreaterThanOrEqual(470)
+  // Never dragged: sized so the keys below it fit the window.
+  await expect.poll(async () => (await page.getByTestId('piano').boundingBox())!.y + 60).toBeLessThan(900)
+  expect((await box.boundingBox())!.height).toBeGreaterThanOrEqual(160)
   await expect(box).toHaveAttribute('data-ahead', '0')
   await box.hover()
   await page.mouse.wheel(0, -300) // up: 2 s further into the song
@@ -193,13 +207,24 @@ test('start point: skip an intro, kept for the song', async ({ page }) => {
   await page.goto('/songs')
   await page.getByTestId('midi-file').setInputFiles({ name: 'intro.mid', mimeType: 'audio/midi', buffer: Buffer.from(file.toArray()) })
   await page.getByRole('link', { name: 'Long intro' }).click()
+  await openOptions(page)
   await page.getByRole('radiogroup', { name: 'hands' }).getByRole('radio', { name: 'right hand' }).click()
   await expect(page.getByTestId('song-progress')).toHaveText('0/11')
-  await page.getByTestId('start-at').selectOption({ label: 'bar 5 · D4 E4 F#4' })
+  const startAt = page.getByTestId('start-at')
+  await startAt.click()
+  await page.getByRole('option', { name: 'bar 5 · D4 E4 F#4' }).click()
+  await expect(page.getByRole('listbox')).toBeHidden()
+  await expect(startAt).toHaveText('bar 5')
   await expect(page.getByTestId('song-progress')).toHaveText('0/3')
   await expect(page.getByTestId('play')).toHaveAttribute('data-current', '62')
   await page.reload()
   await expect(page.getByTestId('song-progress')).toHaveText('0/3')
-  await page.getByTestId('start-at').selectOption({ label: 'bar 1 · G5 G5' })
+  // From the keyboard: type the bar number, Enter picks it (and doesn't restart the song).
+  await openOptions(page) // closed again after the reload
+  await startAt.click()
+  await expect(page.getByRole('option', { name: 'bar 5 · D4 E4 F#4' })).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('1')
+  await page.keyboard.press('Enter')
+  await expect(startAt).toHaveText('bar 1')
   await expect(page.getByTestId('song-progress')).toHaveText('0/11')
 })

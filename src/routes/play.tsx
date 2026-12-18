@@ -1,9 +1,12 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { z } from 'zod'
 import { playTone, unlockAudio } from '../audio/audio'
+import { BarPicker } from '../components/BarPicker'
 import { Choice } from '../components/Choice'
+import { Field } from '../components/OptionsPanel'
 import { Piano } from '../components/Piano'
 import { clefFor, SongStaff } from '../components/SongStaff'
 import { Waterfall, type WaterfallHandle } from '../components/Waterfall'
@@ -131,17 +134,58 @@ function PlayPage() {
   const sections = useMemo(() => sectionsOf(steps, song?.bars, search.bars), [steps, song, search.bars])
   const sectionNo = search.section <= sections.length ? search.section : 0
   const section = sectionNo ? sections[sectionNo - 1]! : null
-  // The section tabs scroll sideways on long songs: keep the current one in view.
+  // The section tabs scroll sideways on long songs ("whole song" stays pinned at the start):
+  // keep the current one in view, fade the edges that hide more, and let a mouse wheel scroll it.
   const sectionTabs = useRef<HTMLDivElement>(null)
+  // The header's slot for page actions (it's in the root layout, so found after mounting).
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
+  // Set-once options (hands, speed, what shows) sit in a panel, so the music fits the screen.
+  // Esc toggles it, as on the test page; not while a song plays.
+  const [optionsOpen, setOptionsOpen] = useState(false)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || state.current.status === 'playing') return
+      if (e.target instanceof HTMLElement && e.target.closest('[data-own-keys]')) return
+      e.preventDefault()
+      setOptionsOpen((o) => !o)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  useEffect(() => setHeaderSlot(document.getElementById('header-slot')), [])
   useEffect(() => {
     const tabs = sectionTabs.current
     const active = tabs?.querySelector<HTMLElement>('[aria-checked="true"]')
-    if (!tabs || !active) return
+    if (!tabs || !active || active === tabs.firstElementChild) return
+    const pinned = (tabs.firstElementChild as HTMLElement).offsetWidth
     const left = active.offsetLeft // the strip is position: relative, its offsetParent
-    if (left < tabs.scrollLeft || left + active.offsetWidth > tabs.scrollLeft + tabs.clientWidth) {
-      tabs.scrollTo({ left: left - tabs.clientWidth / 2 + active.offsetWidth / 2, behavior: 'smooth' })
+    if (left < tabs.scrollLeft + pinned || left + active.offsetWidth > tabs.scrollLeft + tabs.clientWidth) {
+      tabs.scrollTo({ left: left - (tabs.clientWidth + pinned) / 2 + active.offsetWidth / 2, behavior: 'smooth' })
     }
   }, [sectionNo, sections.length])
+  useEffect(() => {
+    const tabs = sectionTabs.current
+    if (!tabs) return
+    const edges = () => {
+      tabs.dataset.moreLeft = String(tabs.scrollLeft > 1)
+      tabs.dataset.moreRight = String(tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 1)
+    }
+    const wheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || tabs.scrollWidth <= tabs.clientWidth) return
+      e.preventDefault()
+      tabs.scrollLeft += e.deltaY
+    }
+    edges()
+    const ro = new ResizeObserver(edges)
+    ro.observe(tabs)
+    tabs.addEventListener('scroll', edges, { passive: true })
+    tabs.addEventListener('wheel', wheel, { passive: false })
+    return () => {
+      ro.disconnect()
+      tabs.removeEventListener('scroll', edges)
+      tabs.removeEventListener('wheel', wheel)
+    }
+  }, [sections.length])
   const key = section ? sectionBestKey(songKey, search.bars, sectionNo) : songKey
   const playSteps = useMemo(() => (section ? steps.slice(section.from, section.to) : steps), [steps, section])
   // Every note sounding in the section, both hands (the waterfall shows them, the other hand plays them).
@@ -154,6 +198,10 @@ function PlayPage() {
 
   const state = useRef<PlayerState>(createPlayer(playSteps, mode))
   const [ui, setUi] = useState(() => uiOf(state.current))
+  // A song starting (played or listened to) closes the panel, so the music gets the room.
+  useEffect(() => {
+    if (ui.status === 'playing') setOptionsOpen(false)
+  }, [ui.status])
   const waterfall = useRef<WaterfallHandle>(null)
   const sound = useRef(prefs.sound)
   sound.current = prefs.sound
@@ -196,6 +244,7 @@ function PlayPage() {
     const onKey = (e: KeyboardEvent) => {
       unlockAudio()
       if (e.target instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return
+      if (e.target instanceof HTMLElement && e.target.closest('[data-own-keys]')) return
       if (e.code === 'Space') {
         e.preventDefault()
         const s = state.current
@@ -299,71 +348,14 @@ function PlayPage() {
       data-current={playSteps[ui.index]?.notes.map((n) => n.midi).join(',') ?? ''}
     >
       <div className="title-row">
-        <h1>{song.title}</h1>
-        <div className="quick">
-          <Choice
-            name="hands"
-            options={HAND_CHOICES.map((h) => ({ value: h, label: h === 'both' ? 'both hands' : `${h} hand` }))}
-            value={hands}
-            onChange={(h) => setSearch({ hands: h })}
-          />
-          <Choice
-            name="play mode"
-            options={[
-              { value: 'wait' as const, label: 'wait for me' },
-              { value: 'play' as const, label: 'keep time' },
-            ]}
-            value={mode}
-            onChange={(m) => setSearch({ mode: m })}
-          />
-          <Choice
-            name="speed"
-            options={SPEEDS.map((v) => ({ value: v, label: `${v * 100}%` }))}
-            value={speed}
-            onChange={(v) => setSearch({ speed: v })}
-          />
-          <div className="choice toggles" role="group" aria-label="show">
-            {SHOW.map(({ key: k, label }) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={search[k] === 'on'}
-                className={search[k] === 'on' ? 'opt active' : 'opt'}
-                onClick={(e) => {
-                  const v = search[k] === 'on' ? 'off' : 'on'
-                  // The whole score is the staff, expanded: one needs the other.
-                  setSearch({
-                    [k]: v,
-                    ...(k === 'score' && v === 'on' && { staff: 'on' as const }),
-                    ...(k === 'staff' && v === 'off' && { score: 'off' as const }),
-                  })
-                  e.currentTarget.blur()
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            className="button"
-            data-testid="listen"
-            aria-pressed={ui.listening}
-            onClick={(e) => {
-              if (ui.listening) restart()
-              else startListening()
-              e.currentTarget.blur()
-            }}
-          >
-            {sectionResult && !ui.listening && ui.status !== 'paused'
-          ? sectionResult
-          : ui.listening ? 'stop listening' : 'listen'}
-          </button>
-        </div>
-      </div>
-
-      <div className="sections" data-testid="sections">
-        <div className="section-row">
+        <h1 data-testid="song-title">
+          {song.title}
+          <span className="title-meta">
+            {' '}
+            · {hands === 'both' ? 'both hands' : `${hands} hand`} · {speed * 100}% · {mode === 'wait' ? 'wait for me' : 'keep time'}
+          </span>
+        </h1>
+        <div className="quick" data-testid="sections">
           <span className="control-label">practise</span>
           <div className="choice section-tabs" role="radiogroup" aria-label="section" ref={sectionTabs}>
             {[0, ...sections.map((_, i) => i + 1)].map((n) => {
@@ -385,43 +377,129 @@ function PlayPage() {
                     e.currentTarget.blur()
                   }}
                 >
-                  {n ? (learned ? `${n} ✓` : n) : 'whole song'}
+                  {n ? (learned ? `${n} ✓` : n) : 'whole song' /* taste-skill-ignore: a text check mark, learned */}
                 </button>
               )
             })}
           </div>
-        </div>
-        <div className="section-row">
-          <span className="control-label">sections of</span>
-          <Choice
-            name="section size"
-            options={SECTION_SIZES.map((v) => ({ value: v, label: v === 1 ? '1 bar' : `${v} bars` }))}
-            value={search.bars}
-            onChange={(v) => pickSection({ bars: v, section: search.section ? 1 : 0 })}
-          />
-          <label className="start-at">
-            from
-            <select
-              data-testid="start-at"
-              value={String(startAt)}
-              onChange={(e) => {
-                setSectionResult(null)
-                setStart.mutate({ id: fullSong!.id, start: Number(e.target.value) })
-                setSearch({ section: 0 })
-                e.currentTarget.blur()
-              }}
-            >
-              {choices.map((c) => (
-                <option key={c.time} value={String(c.time)}>
-                  bar {c.bar}
-                  {c.preview ? ` · ${c.preview}` : ''}
-                </option>
-              ))}
-            </select>
-          </label>
+          <button
+            type="button"
+            className={optionsOpen ? 'options-toggle open' : 'options-toggle'}
+            aria-expanded={optionsOpen}
+            aria-controls="play-options"
+            onClick={(e) => {
+              setOptionsOpen((o) => !o)
+              e.currentTarget.blur()
+            }}
+          >
+            options <kbd>esc</kbd>
+          </button>
         </div>
       </div>
 
+      {optionsOpen && (
+        <section className="options" id="play-options" aria-label="song options" data-testid="play-options">
+          <div className="options-group">
+            <h2>What you play</h2>
+            <Field label="hands">
+              <Choice
+                name="hands"
+                options={HAND_CHOICES.map((h) => ({ value: h, label: h === 'both' ? 'both hands' : `${h} hand` }))}
+                value={hands}
+                onChange={(h) => setSearch({ hands: h })}
+              />
+            </Field>
+            <Field label="waiting">
+              <Choice
+                name="play mode"
+                options={[
+                  { value: 'wait' as const, label: 'wait for me' },
+                  { value: 'play' as const, label: 'keep time' },
+                ]}
+                value={mode}
+                onChange={(m) => setSearch({ mode: m })}
+              />
+            </Field>
+            <Field label="speed">
+              <Choice
+                name="speed"
+                options={SPEEDS.map((v) => ({ value: v, label: `${v * 100}%` }))}
+                value={speed}
+                onChange={(v) => setSearch({ speed: v })}
+              />
+            </Field>
+          </div>
+          <div className="options-group">
+            <h2>Sections</h2>
+            <Field label="sections of">
+              <Choice
+                name="section size"
+                options={SECTION_SIZES.map((v) => ({ value: v, label: v === 1 ? '1 bar' : `${v} bars` }))}
+                value={search.bars}
+                onChange={(v) => pickSection({ bars: v, section: search.section ? 1 : 0 })}
+              />
+            </Field>
+            <Field label="starts at">
+              <BarPicker
+                choices={choices}
+                value={startAt}
+                onChange={(time) => {
+                  setSectionResult(null)
+                  setStart.mutate({ id: fullSong!.id, start: time })
+                  setSearch({ section: 0 })
+                }}
+              />
+            </Field>
+            <h2 className="options-subhead">What you see</h2>
+            <Field label="show">
+              <div className="choice toggles" role="group" aria-label="show">
+              {SHOW.map(({ key: k, label }) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={search[k] === 'on'}
+                  className={search[k] === 'on' ? 'opt active' : 'opt'}
+                  onClick={(e) => {
+                    const v = search[k] === 'on' ? 'off' : 'on'
+                    // The whole score is the staff, expanded: one needs the other.
+                    setSearch({
+                      [k]: v,
+                      ...(k === 'score' && v === 'on' && { staff: 'on' as const }),
+                      ...(k === 'staff' && v === 'off' && { score: 'off' as const }),
+                    })
+                    e.currentTarget.blur()
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            </Field>
+          </div>
+        </section>
+      )}
+
+      {headerSlot &&
+        createPortal(
+          <button
+            type="button"
+            className="listen"
+            data-testid="listen"
+            aria-pressed={ui.listening}
+            title={ui.listening ? 'Stop, back to the start, your turn' : 'Hear the song (or section) played for you'}
+            onClick={(e) => {
+              if (ui.listening) restart()
+              else startListening()
+              e.currentTarget.blur()
+            }}
+          >
+            <span className="listen-icon" aria-hidden="true">
+              {ui.listening ? '■' : '▶'}
+            </span>
+            {ui.listening ? 'stop' : 'listen'}
+          </button>,
+          headerSlot,
+        )}
       <div className="live-stats song-stats" data-testid="song-stats">
         <span className="progress" data-testid="song-progress">
           {ui.index}/{playSteps.length}

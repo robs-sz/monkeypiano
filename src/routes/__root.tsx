@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { createRootRouteWithContext, Link, Outlet } from '@tanstack/react-router'
+import { createRootRouteWithContext, Link, Outlet, useRouterState } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { MidiStatus } from '../components/MidiStatus'
 import { initMidi, setKeyShift } from '../input/midi'
@@ -18,6 +18,9 @@ function Root() {
   setMiddleCOctave(prefs.middleC)
   setKeyShift(prefs.keyShift)
   const savePrefs = useSavePrefs()
+  // Tab / Enter restart only where something plays: the test and a song.
+  const path = useRouterState({ select: (s) => s.location.pathname })
+  const restartKeys = path === '/' || path === '/play'
 
   useEffect(() => {
     void initMidi()
@@ -52,6 +55,8 @@ function Root() {
             settings
           </Link>
         </nav>
+        {/* Page actions next to the MIDI status: the song player puts its listen button here. */}
+        <div className="header-slot" id="header-slot" />
         <MidiStatus />
       </header>
       <main className="main">
@@ -59,7 +64,11 @@ function Root() {
       </main>
       <footer className="footer">
         <span>
-          <kbd>tab</kbd> / <kbd>enter</kbd> restart
+          {restartKeys && (
+            <>
+              <kbd>tab</kbd> / <kbd>enter</kbd> restart
+            </>
+          )}
         </span>
         <span className="footer-links">
           <a href="https://monkeytype.com" target="_blank" rel="noreferrer">

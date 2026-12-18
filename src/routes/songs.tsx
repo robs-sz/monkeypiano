@@ -52,8 +52,8 @@ function SongsPage() {
       <header className="page-head">
         <h1>Songs</h1>
         <p className="muted">
-          Notes fall onto the keys and scroll on the staff above. With <em>wait for me</em> the song stops until you press the
-          right keys; with <em>keep time</em> it plays on. Import any MIDI file to play your own pieces.
+          Notes fall onto the keys and scroll on the staff above. With “wait for me” the song stops until you press the
+          right keys; with “keep time” it plays on. Import any MIDI file to play your own pieces.
         </p>
       </header>
 

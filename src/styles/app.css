@@ -1,7 +1,9 @@
 /*
  * Monkeypiano. One text face (Instrument Sans) and one figure face (JetBrains Mono, for
  * timers, scores and note names: the Monkeytype nod). Type scale 12 / 14 / 16 / 24, figures
- * up to 40. Every theme: one ground, one ink, one accent; text greys at 4.5:1 or better.
+ * up to 40; 11 and 9 only for labels printed on piano keys. Every theme: one ground, one ink,
+ * one accent; text greys at 4.5:1 or better. The accent means "this is where you are": the
+ * current note, the live figures, focus. Chosen options are a pressed key, not a colour.
  */
 
 /* ---------- themes ---------- */
@@ -22,6 +24,7 @@
   --key-off: #2a2e37; /* keys outside the range */
   --key-gap: #16181d; /* between white keys */
   --key-black: #0f1014;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M.75.75 4 4 7.25.75' fill='none' stroke='%23969cab' stroke-width='1.5'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 [data-theme='ivory'] {
@@ -40,6 +43,7 @@
   --key-off: #4a4a46;
   --key-gap: #c4c4bd;
   --key-black: #1c1c1a;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M.75.75 4 4 7.25.75' fill='none' stroke='%235c5c57' stroke-width='1.5'/%3E%3C/svg%3E");
   color-scheme: light;
 }
 [data-theme='moss'] {
@@ -58,6 +62,7 @@
   --key-off: #2d3a34;
   --key-gap: #1b2420;
   --key-black: #0e1411;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M.75.75 4 4 7.25.75' fill='none' stroke='%2393a89d' stroke-width='1.5'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
@@ -130,22 +135,17 @@ kbd {
   padding: 1px 6px;
   border-radius: 4px;
 }
-/* Dropdowns match the segmented controls: same track, same height, a drawn chevron. */
+/* Dropdowns: a flat surface with a drawn chevron, as tall as a row of options. */
 select {
   appearance: none;
   background-color: var(--surface);
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--sub) 50%),
-    linear-gradient(135deg, var(--sub) 50%, transparent 50%);
-  background-position:
-    right 13px center,
-    right 9px center;
-  background-size: 4px 4px;
+  background-image: var(--chevron);
+  background-position: right 10px center;
   background-repeat: no-repeat;
   color: var(--text);
   border: none;
   border-radius: var(--radius);
-  height: 33px; /* a .choice: 2px track + 4px + 21px line + 4px + 2px */
+  height: 32px;
   padding: 0 28px 0 12px;
   font-size: 14px;
   cursor: pointer;
@@ -203,7 +203,7 @@ select option {
   min-width: 0;
 }
 .logo {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 600;
   color: var(--text);
   letter-spacing: -0.02em;
@@ -295,48 +295,29 @@ select option {
 }
 
 /* ---------- shared controls ---------- */
+/*
+ * Options are words. The chosen one is in ink with a 1px accent line exactly as wide as its
+ * label; the rest are grey. One mark for every selection: a choice, a toggle, a section.
+ * Toggles (several on at once) carry the same line; the gaps keep each one its own.
+ */
 .choice {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 2px;
-  background: var(--surface);
-  border-radius: var(--radius);
-  padding: 2px;
+  gap: 0 16px;
 }
 .opt {
   color: var(--sub);
-  padding: 4px 10px;
-  border-radius: 4px;
+  padding: 6px 0 5px; /* the line sits on the label's own bottom edge, 32px tall in all */
+  border-bottom: 1px solid transparent;
   font-size: 14px;
-  transition: color 0.12s, background 0.12s;
+  transition: color 0.12s, border-color 0.12s;
 }
 .opt:hover {
   color: var(--text);
 }
 .opt.active {
-  background: var(--raise);
-  color: var(--main);
-}
-/* On/off toggles (several can be on): a check box, so they don't read as one choice. */
-.toggles .opt {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-.toggles .opt::before {
-  content: '';
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  border: 1.5px solid currentColor;
-  opacity: 0.7;
-}
-.toggles .opt.active {
-  background: none;
-}
-.toggles .opt.active::before {
-  background: currentColor;
-  opacity: 1;
+  color: var(--text);
+  border-bottom-color: var(--main);
 }
 .opt:disabled {
   cursor: not-allowed;
@@ -349,10 +330,10 @@ select option {
 .button {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   background: var(--surface);
   color: var(--text);
-  padding: 10px 18px;
+  padding: 8px 16px;
   border-radius: var(--radius);
   font-size: 14px;
 }
@@ -374,7 +355,7 @@ select option {
   padding: 2px;
 }
 .bpm {
-  color: var(--main);
+  color: var(--text);
   font-family: var(--figures);
   font-size: 14px;
   padding: 0 6px;
@@ -410,13 +391,60 @@ input[type='range'] {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
+  gap: 8px 32px; /* groups of word options need air between them, having no boxes */
+}
+.header-slot:empty {
+  display: none;
+}
+.header-slot + .midi-status {
+  margin-left: -16px; /* half the header's gap: the two read as one group */
+}
+.listen {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
+  padding: 4px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  transition: background 0.12s, color 0.12s;
 }
-.quick .button {
-  padding: 6px 16px; /* the height of the controls beside it */
+.listen:hover {
+  background: var(--raise);
 }
-.quick .button[aria-pressed='true'] {
+.listen-icon {
+  font-size: 10px; /* a glyph, sized to sit on the text's x-height */
+  color: var(--sub);
+}
+.listen[aria-pressed='true'],
+.listen[aria-pressed='true'] .listen-icon {
   color: var(--main);
+}
+.title-row h1 .title-meta {
+  color: var(--sub);
+}
+.play-page .title-row h1 {
+  color: var(--text);
+}
+.play-page .quick {
+  flex-wrap: nowrap;
+  max-width: 100%;
+  gap: 16px;
+}
+.play-page .quick .control-label {
+  flex: none;
+}
+/* While a song plays the practise row stays (it shows the section playing), only quieter. */
+.play-page .quick {
+  transition: opacity 0.3s;
+}
+.status-playing .quick {
+  opacity: 0.45;
+}
+.status-playing .quick:hover,
+.status-playing .quick:focus-within {
+  opacity: 1;
 }
 .options-toggle {
   display: inline-flex;
@@ -469,7 +497,7 @@ input[type='range'] {
 .field {
   display: grid;
   grid-template-columns: 120px minmax(0, 1fr);
-  align-items: center;
+  align-items: baseline; /* level with the first line of options when they wrap */
   gap: 12px;
 }
 .field-label {
@@ -477,11 +505,14 @@ input[type='range'] {
   color: var(--sub);
 }
 .options .choice {
-  background: var(--bg);
   justify-self: start;
 }
-.options select {
+.options select,
+.options .bar-picker-button {
   background-color: var(--bg);
+  justify-self: start;
+}
+.options .bar-picker {
   justify-self: start;
 }
 
@@ -728,7 +759,7 @@ input[type='range'] {
 .page-head {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 24px;
 }
 .page-head p {
@@ -802,9 +833,7 @@ dl {
 .pb-strip {
   margin-top: 0;
 }
-.pb-strip .figure dt {
-  font-size: 13px;
-}
+
 .actions {
   display: flex;
   justify-content: center;
@@ -907,8 +936,8 @@ td.num {
   font-weight: 500;
 }
 .setting p {
-  margin-top: 2px;
-  font-size: 13px;
+  margin-top: 4px;
+  font-size: 14px;
   color: var(--sub);
 }
 .setting-control {
@@ -920,7 +949,7 @@ td.num {
 .calibrate {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .calibrate-row {
   display: inline-flex;
@@ -941,7 +970,7 @@ td.num {
 .empty-slot {
   font-size: 14px;
   color: var(--sub);
-  padding: 14px 16px;
+  padding: 12px 16px;
   border: 1px dashed var(--raise);
   border-radius: 8px;
 }
@@ -1039,6 +1068,12 @@ td.num {
 }
 .song-title {
   font-weight: 500;
+  color: var(--text); /* a list of links: plain until pointed at, so no row shouts */
+  transition: color 0.12s;
+}
+.song-title:hover {
+  color: var(--main);
+  text-decoration: none;
 }
 .waterfall-wrap {
   display: flex;
@@ -1082,8 +1117,13 @@ td.num {
   gap: 12px;
 }
 .key.black .label {
-  bottom: 3px;
-  font-size: 9px;
+  left: 50%;
+  right: auto;
+  bottom: 4px;
+  transform: translateX(-50%);
+  writing-mode: vertical-rl;
+  font-size: 11px;
+  line-height: 1;
   color: var(--key-white);
 }
 .song-text {
@@ -1096,27 +1136,11 @@ td.num {
 .song-text pre {
   margin: 8px 0;
   font-family: var(--figures);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.7;
   color: var(--text);
   white-space: pre-wrap;
   user-select: text;
-}
-.sections {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.section-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px 12px;
-  max-width: 100%;
-  min-width: 0;
 }
 .control-label {
   color: var(--sub);
@@ -1126,7 +1150,9 @@ td.num {
 .section-tabs {
   position: relative; /* offsetParent for keeping the current tab in view */
   flex-wrap: nowrap;
-  max-width: 100%;
+  gap: 0 12px;
+  min-width: 0;
+  max-width: min(560px, 100%);
   overflow-x: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--raise) transparent;
@@ -1134,11 +1160,33 @@ td.num {
 }
 .section-tabs .opt {
   flex: none;
-  min-width: 32px;
+  min-width: 2ch;
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.sections .opt.learned:not(.active) {
+/* "whole song" stays put while the numbers scroll under it. */
+.section-tabs .opt:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bg);
+  padding-right: 8px;
+  margin-right: -8px; /* the ground behind it hides the numbers scrolling under */
+}
+.section-tabs[data-more-left='true'] .opt:first-child {
+  box-shadow: 12px 0 8px -8px var(--bg);
+}
+.section-tabs[data-more-right='true'] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); /* taste-skill-ignore: an edge mask, so no tab shows cut in half */
+}
+.section-tabs .opt.learned:not(.active) {
   color: var(--correct);
+}
+/* Eight notes a line, drawn no wider than this: wider only blows the staff up past the fold. */
+.song-staff {
+  width: 100%;
+  max-width: 880px;
+  margin-inline: auto;
 }
 .song-staff.expanded {
   /* Drag the bottom-right corner to make it taller or shorter; the height is remembered. */
@@ -1162,14 +1210,94 @@ td.num {
 .song-staff .mp-note.outside {
   opacity: 0.35;
 }
-.start-at {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--sub);
-  font-size: 14px;
+/* The start bar: a dropdown button, and a short list of bars with their first notes. */
+.bar-picker {
+  position: relative;
 }
-.start-at select {
-  max-width: 240px;
-  text-overflow: ellipsis;
+.bar-picker-button {
+  /* the same look as a select */
+  height: 32px;
+  padding: 0 28px 0 12px;
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  background-image: var(--chevron);
+  background-position: right 10px center;
+  background-repeat: no-repeat;
+  color: var(--text);
+  font-size: 14px;
+  white-space: nowrap;
+  transition: background-color 0.12s;
+}
+.bar-picker-button:hover,
+.bar-picker-button[aria-expanded='true'] {
+  background-color: var(--raise);
+}
+.bar-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(300px, calc(100vw - 32px));
+  max-height: min(320px, 50vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--raise);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  scrollbar-width: thin;
+  scrollbar-color: var(--raise) transparent;
+  text-align: left;
+}
+.bar-list:focus {
+  outline: none;
+}
+.bar-option {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 4px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bar-option.active {
+  background: var(--raise);
+}
+.bar-no {
+  font-family: var(--figures);
+  font-size: 12px;
+  color: var(--sub);
+  text-align: right;
+}
+.bar-option.chosen .bar-no {
+  color: var(--main);
+}
+.bar-notes {
+  display: flex;
+  gap: 10px;
+  overflow: hidden;
+  font-family: var(--figures);
+  font-size: 14px;
+  color: var(--text);
+}
+
+.bar-step {
+  min-width: 6ch; /* columns line up from bar to bar: "F#4+3" is the widest */
+}
+.bar-more,
+.bar-rest {
+  color: var(--sub);
+}
+.bar-more {
+  font-size: 12px;
+  margin-left: 1px;
+}
+.options-group h2.options-subhead {
+  margin-top: 16px;
 }

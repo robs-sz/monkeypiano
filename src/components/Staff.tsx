@@ -9,7 +9,6 @@ import { drawLine, type DrawnLine } from './staffRender'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
-const labelLines = (steps: { notes: unknown[] }[]) => Math.max(1, ...steps.map((s) => s.notes.length))
 
 /** 12 steps per line, or 6 on a phone so the notes stay large enough to read. */
 const NARROW = '(max-width: 640px)'
@@ -84,7 +83,7 @@ export function Staff({
 
   useLayoutEffect(() => {
     if (!fontReady || !hostRef.current) return
-    const d = drawLine(hostRef.current, current, clef, musicKey, names === 'off' ? 0 : labelLines(current), perLine)
+    const d = drawLine(hostRef.current, current, clef, musicKey, names !== 'off', perLine)
     drawn.current = d
     const rect = document.createElementNS(SVG_NS, 'rect')
     rect.setAttribute('class', 'caret')
@@ -101,7 +100,7 @@ export function Staff({
 
   useLayoutEffect(() => {
     if (!fontReady || !nextRef.current) return
-    drawLine(nextRef.current, next, clef, musicKey, names === 'always' ? labelLines(next) : 0, perLine)
+    drawLine(nextRef.current, next, clef, musicKey, names === 'always', perLine)
   }, [next, clef, musicKey, names, perLine, fontReady])
 
   // Hesitation helper: the current step's name appears after a pause or a wrong note.

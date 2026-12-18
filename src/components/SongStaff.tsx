@@ -74,8 +74,7 @@ export function SongStaff({
       const host = hosts.current[i]
       if (!host) return
       const part = steps.slice(l * perLine, (l + 1) * perLine).map(toStep)
-      const labels = names ? Math.max(1, ...part.map((s) => s.notes.length)) : 0
-      const d = drawLine(host, part, clef, 'C', labels, perLine)
+      const d = drawLine(host, part, clef, 'C', names, perLine)
       d.noteEls.flat().forEach((el) => el.classList.add('mp-note'))
       drawn.current.set(l, d)
     })

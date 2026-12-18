@@ -42,7 +42,7 @@ export function RangePresets({
 
 const WHITE_KEYS = Array.from({ length: MIDI_MAX - MIDI_MIN + 1 }, (_, i) => MIDI_MIN + i).filter((m) => !isBlackKey(m))
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="field">
       <span className="field-label">{label}</span>
