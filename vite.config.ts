@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 
 export default defineConfig({
+  base: process.env.BASE_PATH ?? '/',
   plugins: [
     // eslint-disable-next-line local/no-comments
     // The router plugin must come before the React plugin.
