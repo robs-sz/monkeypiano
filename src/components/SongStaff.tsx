@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { Step } from '../lib/music/generate'
 import { isBlackKey } from '../lib/music/notes'
+import type { Fingering } from '../lib/songs/fingering'
 import type { StepMark } from '../lib/songs/player'
 import type { SongStep } from '../lib/songs/song'
 import type { Clef } from '../lib/test/config'
@@ -15,10 +16,9 @@ export function clefFor(steps: SongStep[]): Clef {
   return 'grand'
 }
 
+const byPitch = (s: SongStep) => [...s.notes].sort((a, b) => a.midi - b.midi)
 const toStep = (s: SongStep): Step => ({
-  notes: s.notes
-    .map((n) => ({ midi: n.midi, spelling: isBlackKey(n.midi) ? ('sharp' as const) : ('natural' as const) }))
-    .sort((a, b) => a.midi - b.midi),
+  notes: byPitch(s).map((n) => ({ midi: n.midi, spelling: isBlackKey(n.midi) ? ('sharp' as const) : ('natural' as const) })),
 })
 
 const SCORE_HEIGHT_KEY = 'monkeypiano:score-height:v1'
@@ -30,6 +30,7 @@ export function SongStaff({
   marks,
   wrong,
   names,
+  fingers,
   expanded,
   focus,
 }: {
@@ -39,6 +40,7 @@ export function SongStaff({
   marks: readonly (StepMark | undefined)[]
   wrong: number
   names: boolean
+  fingers?: Fingering
   expanded: boolean
   focus?: readonly [number, number]
 }) {
@@ -58,12 +60,13 @@ export function SongStaff({
     shown.forEach((l, i) => {
       const host = hosts.current[i]
       if (!host) return
-      const part = steps.slice(l * perLine, (l + 1) * perLine).map(toStep)
-      const d = drawLine(host, part, clef, 'C', names, perLine)
+      const part = steps.slice(l * perLine, (l + 1) * perLine)
+      const partFingers = fingers && part.map((s) => byPitch(s).map((n) => fingers.get(n)))
+      const d = drawLine(host, part.map(toStep), clef, 'C', names, perLine, partFingers)
       d.noteEls.flat().forEach((el) => el.classList.add('mp-note'))
       drawn.current.set(l, d)
     })
-  }, [steps, drawFor, lineCount, perLine, clef, fontReady, names])
+  }, [steps, drawFor, lineCount, perLine, clef, fontReady, names, fingers])
 
   useLayoutEffect(() => {
     drawn.current.forEach((d, l) => {
@@ -114,7 +117,7 @@ export function SongStaff({
   return (
     <div
       ref={box}
-      className={`staff ${names ? 'names-always' : 'names-off'} song-staff${expanded ? ' expanded' : ''}`}
+      className={`staff ${names || fingers ? 'names-always' : 'names-off'} song-staff${expanded ? ' expanded' : ''}`}
       data-testid="song-staff"
     >
       {shown.map((l, i) => (

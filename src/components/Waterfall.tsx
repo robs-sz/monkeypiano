@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react'
 import { isBlackKey, midiToName, pitchClass } from '../lib/music/notes'
+import type { Fingering } from '../lib/songs/fingering'
 import type { PlayerState } from '../lib/songs/player'
 import { handPlays, type HandChoice, type SongNote } from '../lib/songs/song'
 import { useKeyboardLayout } from './keyboardLayout'
@@ -17,8 +18,8 @@ export interface WaterfallHandle {
 
 export const Waterfall = forwardRef<
   WaterfallHandle,
-  { low: number; high: number; notes: SongNote[]; hands: HandChoice;names: boolean }
->(function Waterfall({ low, high, notes, hands, names }, ref) {
+  { low: number; high: number; notes: SongNote[]; hands: HandChoice; names: boolean; fingers?: Fingering }
+>(function Waterfall({ low, high, notes, hands, names, fingers }, ref) {
   const { ref: wrapRef, whites, keyW, blackW, blackLeft } = useKeyboardLayout(low, high, 40)
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -127,10 +128,10 @@ export const Waterfall = forwardRef<
           ctx.beginPath()
           ctx.roundRect(x, top, w, bottom - top, 4)
           ctx.fill()
-          if (names && bottom - top >= 14) {
-            ctx.fillStyle = bg
-            ctx.fillText(midiToName(n.midi).replace('#', '♯'), x + w / 2, bottom - 2, w)
-          }
+          const finger = mine ? fingers?.get(n) : undefined
+          const lines = [finger && String(finger), names && midiToName(n.midi).replace('#', '♯')].filter(Boolean)
+          ctx.fillStyle = bg
+          lines.forEach((text, i) => bottom - top >= 14 * (i + 1) && ctx.fillText(text as string, x + w / 2, bottom - 2 - 12 * i, w))
         }
         ctx.globalAlpha = 1
 
@@ -150,7 +151,7 @@ export const Waterfall = forwardRef<
         }
       },
     }),
-    [notes, hands, names, whites, keyW, blackW, blackLeft, width],
+    [notes, hands, names, fingers, whites, keyW, blackW, blackLeft, width],
   )
 
   return (

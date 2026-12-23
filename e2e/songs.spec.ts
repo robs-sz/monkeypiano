@@ -93,6 +93,28 @@ test('listen, key names, and switching the staff and falling notes off', async (
   await expect(page.getByTestId('play-hint')).toContainText('Play any key to start')
 })
 
+test('fingers: numbers on the staff and on the key to press next', async ({ page }) => {
+  await mockMidi(page)
+  await page.goto('/play?song=twinkle&hands=right&names=off')
+  const label = page.locator('[data-testid="song-staff"] .mp-name').first()
+  await expect(label).not.toBeVisible()
+  await expect(page.locator('[data-testid="piano"] [data-finger]')).toHaveCount(0)
+
+  await openOptions(page)
+  await page.getByRole('button', { name: 'fingers' }).click()
+  await expect(page).toHaveURL(/fingers=on/)
+  await expect(label).toHaveText('1')
+  await expect(page.locator('[data-testid="piano"] [data-midi="60"]')).toHaveAttribute('data-finger', '1')
+
+  await page.getByRole('button', { name: 'names' }).click()
+  await expect(label).toHaveText('1 C4')
+  await page.evaluate(() => (window as any).__midi.noteOn(30))
+  await playStep(page)
+  await playStep(page)
+  await expect(page.locator('[data-testid="piano"] [data-finger]')).toHaveCount(1)
+  await expect(page.locator('[data-testid="piano"] [data-midi="67"]')).toHaveAttribute('data-finger', '3')
+})
+
 test('sections: a learned section moves on, a missed one loops', async ({ page }) => {
   await mockMidi(page)
   await page.goto('/play?song=twinkle&hands=right')

@@ -34,6 +34,7 @@ import {
   start,
   type PlayerState,
 } from '../lib/songs/player'
+import { fingeringOf } from '../lib/songs/fingering'
 import { HAND_CHOICES, handPlays, sectionsOf, songFrom, startChoices, stepsOf, stepsText } from '../lib/songs/song'
 import { restartAnimation } from '../lib/restartAnimation'
 
@@ -47,6 +48,7 @@ const SHOW = [
   { key: 'score', label: 'whole score' },
   { key: 'falling', label: 'falling notes' },
   { key: 'names', label: 'names' },
+  { key: 'fingers', label: 'fingers' },
 ] as const
 
 export const Route = createFileRoute('/play')({
@@ -63,6 +65,7 @@ export const Route = createFileRoute('/play')({
     score: offOn,
     falling: onOff,
     names: onOff,
+    fingers: offOn,
     bars: z.coerce
       .number()
       .pipe(z.union([z.literal(1), z.literal(2), z.literal(4), z.literal(8)]))
@@ -115,6 +118,8 @@ function PlayPage() {
 
   const notes = song?.notes ?? []
   const steps = useMemo(() => stepsOf(notes, hands), [notes, hands])
+  const fingering = useMemo(() => fingeringOf(notes), [notes])
+  const fingers = search.fingers === 'on' ? fingering : undefined
   const pitches = notes.map((n) => n.midi)
   const low = pitches.length ? Math.min(...pitches) : 60
   const high = pitches.length ? Math.max(...pitches) : 72
@@ -260,16 +265,21 @@ function PlayPage() {
       if (next !== prev) set(next)
       waterfall.current?.draw(next)
       const want =
-        next.status === 'finished' || next.listening ? [] : (next.steps[next.index]?.notes ?? []).map((n) => n.midi)
+        next.status === 'finished' || next.listening ? [] : (next.steps[next.index]?.notes ?? [])
+      const finger = new Map(want.map((n) => [n.midi, fingers?.get(n)]))
       document.querySelectorAll<HTMLElement>('[data-testid="piano"] .key').forEach((el) => {
         const m = Number(el.dataset.midi)
-        el.classList.toggle('target', want.includes(m) && !next.pending.includes(m))
+        const target = finger.has(m) && !next.pending.includes(m)
+        el.classList.toggle('target', target)
+        const f = target ? finger.get(m) : undefined
+        if (f) el.dataset.finger = String(f)
+        else delete el.dataset.finger
       })
       id = requestAnimationFrame(frame)
     }
     id = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(id)
-  }, [playNotes, hands, speed, set])
+  }, [playNotes, hands, speed, set, fingers])
 
   const setSearch = (patch: Partial<typeof search>) => void navigate({ search: { ...search, ...patch }, replace: true })
   const setSearchRef = useRef(setSearch)
@@ -516,6 +526,7 @@ function PlayPage() {
             clef={clef}
             wrong={ui.wrong}
             names={names}
+            fingers={fingers}
             expanded={search.score === 'on'}
           />
         )
@@ -535,7 +546,7 @@ function PlayPage() {
               : ' '}
       </p>
       {search.falling === 'on' && (
-        <Waterfall ref={waterfall} low={low} high={high} notes={playNotes} hands={hands} names={names} />
+        <Waterfall ref={waterfall} low={low} high={high} notes={playNotes} hands={hands} names={names} fingers={fingers} />
       )}
       <Piano low={low} high={high} possible={possible} names={names} />
 

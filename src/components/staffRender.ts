@@ -47,9 +47,11 @@ export function drawLine(
   steps: Step[],
   clef: Clef,
   key: KeyName,
-  labels: boolean,
+  names: boolean,
   perLine: number,
+  fingers?: (number | undefined)[][],
 ): DrawnLine {
+  const labels = names || !!fingers
   const STAFF_WIDTH = staffWidth(perLine)
   host.replaceChildren()
   const grand = clef === 'grand'
@@ -124,13 +126,20 @@ export function drawLine(
     return [Math.min(...ys), Math.max(...ys)] as [number, number]
   })
 
-  const label = (g: SVGGElement, x: number, y: number, name: string) => {
-    const t = document.createElementNS(SVG_NS, 'text')
-    t.setAttribute('x', String(x))
-    t.setAttribute('y', String(y))
-    t.setAttribute('text-anchor', 'middle')
-    t.textContent = name
-    g.appendChild(t)
+  const label = (g: SVGGElement, x: number, y: number, step: number, t: Target) => {
+    const el = document.createElementNS(SVG_NS, 'text')
+    el.setAttribute('x', String(x))
+    el.setAttribute('y', String(y))
+    el.setAttribute('text-anchor', 'middle')
+    const finger = fingers?.[step]?.[steps[step]!.notes.indexOf(t)]
+    if (finger) {
+      const f = document.createElementNS(SVG_NS, 'tspan')
+      f.setAttribute('class', 'mp-finger')
+      f.textContent = String(finger)
+      el.appendChild(f)
+    }
+    if (names) el.append(`${finger ? ' ' : ''}${targetName(t)}`)
+    g.appendChild(el)
   }
   const bottomLine = staves.at(-1)!.getYForLine(4)
   const labelEls = labels
@@ -142,13 +151,12 @@ export function drawLine(
         if (up.length) {
           const ys = (grand ? p.treble : real[i]![0])?.getYs() ?? []
           const baseline = Math.min(top.getYForLine(0) - 10, ...ys.map((y) => y - 12))
-          const names = up.map(targetName).reverse()
-          names.forEach((name, j) => label(g, x, baseline - (names.length - 1 - j) * LABEL_LINE, name))
+          up.toReversed().forEach((t, j) => label(g, x, baseline - (up.length - 1 - j) * LABEL_LINE, i, t))
         }
         if (down.length) {
           const ys = p.bass?.getYs() ?? []
           const baseline = Math.max(bottomLine + 20, ...ys.map((y) => y + 20))
-          down.map(targetName).reverse().forEach((name, j) => label(g, x, baseline + j * LABEL_LINE, name))
+          down.toReversed().forEach((t, j) => label(g, x, baseline + j * LABEL_LINE, i, t))
           height = Math.max(height, Math.ceil(baseline + (down.length - 1) * LABEL_LINE + 6))
         }
         svg.appendChild(g)

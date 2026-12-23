@@ -1266,3 +1266,29 @@ td.num {
 .options-group h2.options-subhead {
   margin-top: 16px;
 }
+.staff .mp-name .mp-finger {
+  fill: var(--main);
+  font-weight: 700;
+}
+.key[data-finger]::before {
+  content: attr(data-finger);
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--main);
+  font-family: var(--figures);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.key.white[data-finger]::before {
+  bottom: 24px;
+}
+.key.black[data-finger]::before {
+  bottom: 6px;
+}
