@@ -29,37 +29,71 @@ function toCtxTime(c: AudioContext, perfMs: number): number {
 
 const freq = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
 
+const MAX_PARTIALS = 8
+const ATTACK_S = 0.003
+const STRIKE_S = 0.08
+const AFTER_STRIKE = 0.35
+const DAMPER_S = 0.08
+const DETUNE = 1.0009
+
+let noise: AudioBuffer | null = null
+function noiseOf(c: BaseAudioContext): AudioBuffer {
+  if (noise?.sampleRate === c.sampleRate) return noise
+  noise = c.createBuffer(1, Math.round(c.sampleRate * 0.05), c.sampleRate)
+  const data = noise.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  return noise
+}
+
+function pianoNote(c: BaseAudioContext, out: AudioNode, midi: number, t: number, holdS: number, level: number) {
+  const f = freq(midi)
+  const stretch = 0.0002 * 2 ** ((midi - 60) / 24)
+  const ring = Math.min(4, Math.max(0.5, 2.5 * 2 ** (-(midi - 48) / 18)))
+  const end = t + holdS + DAMPER_S * 6
+  const partials = Math.max(1, Math.min(MAX_PARTIALS, Math.floor(10000 / f)))
+  const amps = Array.from({ length: partials }, (_, i) => 1 / (i + 1) ** 1.3)
+  const scale = level / amps.reduce((a, b) => a + b, 0)
+
+  const voice = (hz: number, peak: number, decay: number) => {
+    const osc = c.createOscillator()
+    osc.frequency.value = hz
+    const env = c.createGain()
+    env.gain.setValueAtTime(0, t)
+    env.gain.linearRampToValueAtTime(peak, t + ATTACK_S)
+    env.gain.setTargetAtTime(peak * AFTER_STRIKE, t + ATTACK_S, STRIKE_S)
+    env.gain.setTargetAtTime(0, t + STRIKE_S * 2, decay)
+    env.gain.setTargetAtTime(0, t + holdS, DAMPER_S)
+    osc.connect(env).connect(out)
+    osc.start(t)
+    osc.stop(end)
+  }
+  amps.forEach((amp, i) => {
+    const n = i + 1
+    const hz = n * f * Math.sqrt(1 + stretch * n * n)
+    const decay = ring / n ** 0.7
+    if (n === 1) {
+      voice(hz, amp * scale * 0.7, decay)
+      voice(hz * DETUNE, amp * scale * 0.3, decay)
+    } else voice(hz, amp * scale, decay)
+  })
+
+  const hammer = c.createBufferSource()
+  hammer.buffer = noiseOf(c)
+  const band = c.createBiquadFilter()
+  band.type = 'bandpass'
+  band.frequency.value = Math.min(f * 4, 5000)
+  const hit = c.createGain()
+  hit.gain.setValueAtTime(level * 0.6, t)
+  hit.gain.setTargetAtTime(0, t, 0.008)
+  hammer.connect(band).connect(hit).connect(out)
+  hammer.start(t)
+}
+
 export function playTone(midis: number | number[], durationS = 1.2): void {
   const a = audio()
   if (!a) return
-  const { ctx: c, out } = a
-  const t = c.currentTime
   const notes = Array.isArray(midis) ? midis : [midis]
-  for (const midi of notes) {
-    const env = c.createGain()
-    env.gain.setValueAtTime(0, t)
-    env.gain.linearRampToValueAtTime(0.28 / Math.sqrt(notes.length), t + 0.005)
-    env.gain.exponentialRampToValueAtTime(0.001, t + durationS)
-    const lp = c.createBiquadFilter()
-    lp.type = 'lowpass'
-    lp.frequency.setValueAtTime(Math.min(freq(midi) * 8, 12000), t)
-    lp.frequency.exponentialRampToValueAtTime(Math.max(freq(midi) * 1.5, 200), t + durationS)
-    lp.connect(env).connect(out)
-    for (const [mult, level, type] of [
-      [1, 1, 'triangle'],
-      [2, 0.35, 'sine'],
-      [3, 0.12, 'sine'],
-    ] as const) {
-      const osc = c.createOscillator()
-      osc.type = type
-      osc.frequency.value = freq(midi) * mult
-      const g = c.createGain()
-      g.gain.value = level
-      osc.connect(g).connect(lp)
-      osc.start(t)
-      osc.stop(t + durationS + 0.05)
-    }
-  }
+  for (const midi of notes) pianoNote(a.ctx, a.out, midi, a.ctx.currentTime, durationS, 0.4 / Math.sqrt(notes.length))
 }
 
 export function playClick(accent: boolean, atPerfMs = performance.now()): void {
