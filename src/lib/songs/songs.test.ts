@@ -2,7 +2,7 @@ import { Midi as MidiFile } from '@tonejs/midi'
 import { nameToMidi } from '../music/notes'
 import { BUILTIN_SONGS } from './builtin'
 import { accuracyOf, advance, createPlayer, LEAD_S, listen, PLAY_WINDOW_S, press } from './player'
-import { barsOfVoice, parseVoice, sectionsOf, songFrom, startChoices, songFromMidi, stepsOf, stepsText, type SongNote } from './song'
+import { barsOfVoice, chordsToFreeLeftHand, parseVoice, sectionsOf, songFrom, startChoices, songFromMidi, stepsOf, stepsText, type SongNote } from './song'
 
 const n = (name: string) => nameToMidi(name)!
 
@@ -52,6 +52,26 @@ describe('song format', () => {
       [72, 0, 'right'],
       [74, 0.5, 'right'],
     ])
+  })
+})
+
+describe('chords the right hand cannot reach', () => {
+  const leftOf = (right: string, left: string) =>
+    stepsOf(chordsToFreeLeftHand([...parseVoice(right, 'right', 60), ...parseVoice(left, 'left', 60)]), 'left').map((s) => s.notes.map((x) => x.midi))
+
+  it('go to the free left hand, everywhere the same chord appears, and the melody stays', () => {
+    const chord = [n('B3'), n('D4'), n('F#4')]
+    expect(leftOf('r B3+D4+F#4:2 r B3+D4+F#4+F#5:2', 'G2:3 G2:3')).toEqual([[n('G2')], chord, [n('G2')], chord])
+  })
+
+  it('go left when a held melody note puts them out of reach', () => {
+    const held = [...parseVoice('G5:3', 'right', 60), ...parseVoice('r B3+E4+G4:2', 'right', 60)]
+    expect(chordsToFreeLeftHand(held).map((x) => x.hand)).toEqual(['right', 'left', 'left', 'left'])
+  })
+
+  it('stay right when they are in reach or the left hand is busy', () => {
+    expect(leftOf('r C4+E4+G4:2', 'C3:3')).toEqual([[n('C3')]])
+    expect(leftOf('B3+D4+F#4+F#5:2', 'G2:2')).toEqual([[n('G2')]])
   })
 })
 

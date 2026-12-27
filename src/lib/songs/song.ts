@@ -41,6 +41,26 @@ export function stepsOf(notes: SongNote[], choice: HandChoice): SongStep[] {
   return steps
 }
 
+const REACH = 12
+
+export function chordsToFreeLeftHand(notes: SongNote[]): SongNote[] {
+  const right = notes.filter((n) => n.hand === 'right')
+  const chords = stepsOf(notes, 'both')
+    .filter((s) => s.notes.length >= 3 && s.notes.every((n) => n.hand === 'right'))
+    .map((s) => ({ time: s.time, low: s.notes.map((n) => n.midi).sort((a, b) => a - b).slice(0, 3) }))
+    .filter(({ low }) => low[2]! - low[0]! <= REACH)
+  const unreachable = chords.filter(({ time, low }) =>
+    right.some((n) => n.midi - low[0]! > REACH && n.time <= time + STEP_TOLERANCE_S && n.time + n.duration > time + STEP_TOLERANCE_S),
+  )
+  const shapes = new Set(unreachable.map((c) => c.low.join()))
+  const moved = chords.filter((c) => shapes.has(c.low.join()))
+  return notes.map((n) =>
+    n.hand === 'right' && moved.some((c) => n.time >= c.time && n.time - c.time <= STEP_TOLERANCE_S && c.low.includes(n.midi))
+      ? { ...n, hand: 'left' }
+      : n,
+  )
+}
+
 export function barStarts(song: Pick<Song, 'notes' | 'bars'>): number[] {
   return song.bars?.length ? song.bars : stepsOf(song.notes, 'both').filter((_, i) => i % 4 === 0).map((s) => s.time)
 }

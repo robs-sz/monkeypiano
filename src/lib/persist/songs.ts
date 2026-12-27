@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { BUILTIN_SONGS } from '../songs/builtin'
-import type { Song } from '../songs/song'
+import { chordsToFreeLeftHand, type Song } from '../songs/song'
 
 const SONGS_KEY = 'monkeypiano:songs:v1'
 const BEST_KEY = 'monkeypiano:song-best:v1'
@@ -23,7 +23,10 @@ const importedSongs = () => read<Song[]>(SONGS_KEY, [])
 
 export const songsQuery = queryOptions({
   queryKey: ['songs'],
-  queryFn: async (): Promise<Song[]> => [...BUILTIN_SONGS, ...importedSongs()],
+  queryFn: async (): Promise<Song[]> => [
+    ...BUILTIN_SONGS,
+    ...importedSongs().map((s) => ({ ...s, notes: chordsToFreeLeftHand(s.notes) })),
+  ],
   staleTime: Infinity,
 })
 
