@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { playTone, unlockAudio } from '../audio/audio'
 import { BarPicker } from '../components/BarPicker'
 import { Choice } from '../components/Choice'
+import { LoopPicker } from '../components/LoopPicker'
 import { Field } from '../components/OptionsPanel'
 import { Piano } from '../components/Piano'
 import { clefFor, SongStaff } from '../components/SongStaff'
@@ -35,7 +36,7 @@ import {
   type PlayerState,
 } from '../lib/songs/player'
 import { fingeringOf } from '../lib/songs/fingering'
-import { HAND_CHOICES, handPlays, sectionsOf, songFrom, startChoices, stepsOf, stepsText } from '../lib/songs/song'
+import { HAND_CHOICES, handPlays, loopOf, sectionsOf, songFrom, startChoices, stepsOf, stepsText } from '../lib/songs/song'
 import { restartAnimation } from '../lib/restartAnimation'
 
 const SPEEDS = [0.5, 0.75, 1] as const
@@ -72,6 +73,7 @@ export const Route = createFileRoute('/play')({
       .default(4)
       .catch(4),
     section: z.coerce.number().int().min(0).default(0).catch(0),
+    loop: z.string().optional().catch(undefined),
   }),
   loader: ({ context }) =>
     Promise.all([
@@ -178,11 +180,17 @@ function PlayPage() {
     }
   }, [sections.length])
   const key = section ? sectionBestKey(songKey, search.bars, sectionNo) : songKey
-  const playSteps = useMemo(() => (section ? steps.slice(section.from, section.to) : steps), [steps, section])
-  const playNotes = useMemo(
-    () => (section ? notes.filter((n) => n.time >= section.start - 0.03 && n.time < section.end - 0.03) : notes),
-    [notes, section],
-  )
+  const loop = useMemo(() => (section ? loopOf(search.loop, section.to - section.from) : null), [section, search.loop])
+  const from = section ? section.from + (loop ? loop.first - 1 : 0) : 0
+  const to = section ? (loop ? section.from + loop.last : section.to) : steps.length
+  const playSteps = useMemo(() => steps.slice(from, to), [steps, from, to])
+  const playNotes = useMemo(() => {
+    if (!section) return notes
+    const begin = from === section.from ? section.start : steps[from]!.time
+    const end = to === section.to ? section.end : steps[to]!.time
+    return notes.filter((n) => n.time >= begin - 0.03 && n.time < end - 0.03)
+  }, [notes, steps, section, from, to])
+  const rounds = useRef(0)
   const [sectionResult, setSectionResult] = useState<string | null>(null)
 
   const state = useRef<PlayerState>(createPlayer(playSteps, mode))
@@ -281,12 +289,21 @@ function PlayPage() {
     return () => cancelAnimationFrame(id)
   }, [playNotes, hands, speed, set, fingers])
 
-  const setSearch = (patch: Partial<typeof search>) => void navigate({ search: { ...search, ...patch }, replace: true })
+  const setSearch = (patch: Partial<typeof search>) => {
+    const otherSteps = 'section' in patch || 'bars' in patch || 'hands' in patch
+    void navigate({ search: { ...search, ...(otherSteps && { loop: undefined }), ...patch }, replace: true })
+  }
   const setSearchRef = useRef(setSearch)
   setSearchRef.current = setSearch
   const pickSection = (patch: Partial<typeof search>) => {
     setSectionResult(null)
     setSearch(patch)
+  }
+
+  const pickLoop = (next: string | undefined) => {
+    rounds.current = 0
+    autoStart.current = mode === 'wait'
+    pickSection({ loop: next })
   }
 
   const savedFor = useRef<PlayerState | null>(null)
@@ -295,6 +312,12 @@ function PlayPage() {
     if (state.current.listening) return restart()
     savedFor.current = state.current
     const accuracy = accuracyOf(state.current)
+    if (loop) {
+      rounds.current++
+      setSectionResult(`Round ${rounds.current}: ${accuracy}%. Again, or click the next chord to add it.`)
+      autoStart.current = true
+      return restart()
+    }
     saveBest.mutate({ key, accuracy })
     if (!sectionNo) return
     const passed = accuracy >= SECTION_PASS
@@ -309,7 +332,7 @@ function PlayPage() {
     autoStart.current = true
     if (passed && !last) setSearchRef.current({ section: sectionNo + 1 })
     else restart()
-  }, [ui.status, key, saveBest, restart, sectionNo, sections.length])
+  }, [ui.status, key, saveBest, restart, sectionNo, sections.length, loop])
 
   if (!song) {
     return (
@@ -380,6 +403,10 @@ function PlayPage() {
           </button>
         </div>
       </div>
+
+      {section && (
+        <LoopPicker steps={steps.slice(section.from, section.to)} loop={loop} names={names} onChange={pickLoop} />
+      )}
 
       {optionsOpen && (
         <section className="options" id="play-options" aria-label="song options" data-testid="play-options">
@@ -469,7 +496,7 @@ function PlayPage() {
             className="listen"
             data-testid="listen"
             aria-pressed={ui.listening}
-            title={ui.listening ? 'Stop, back to the start, your turn' : 'Hear the song (or section) played for you'}
+            title={ui.listening ? 'Stop, back to the start, your turn' : 'Hear the song (or section, or repeated chords) played for you'}
             onClick={(e) => {
               if (ui.listening) restart()
               else startListening()
@@ -492,7 +519,7 @@ function PlayPage() {
         {mode === 'play' && ui.misses > 0 && <span className="err">{ui.misses} missed</span>}
       </div>
 
-      {ui.status === 'finished' ? (
+      {ui.status === 'finished' && !section ? (
         <section className="song-done" data-testid="song-done">
           <h2>
             {accuracy}% {best !== undefined && best <= accuracy ? '· your best at this setting' : ''}
@@ -518,9 +545,9 @@ function PlayPage() {
             {...(search.score === 'on' && section
               ? {
                   steps,
-                  index: section.from + ui.index,
-                  marks: [...Array<undefined>(section.from), ...ui.marks],
-                  focus: [section.from, section.to] as const,
+                  index: from + ui.index,
+                  marks: [...Array<undefined>(from), ...ui.marks],
+                  focus: [from, to] as const,
                 }
               : { steps: playSteps, index: ui.index, marks: ui.marks })}
             clef={clef}

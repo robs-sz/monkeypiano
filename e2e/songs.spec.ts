@@ -139,6 +139,38 @@ test('sections: a learned section moves on, a missed one loops', async ({ page }
   await expect(page.getByTestId('song-stats')).not.toContainText('wrong')
 })
 
+test('repeat: loop one chord, add the next, then back to the whole section', async ({ page }) => {
+  await mockMidi(page)
+  await page.goto('/play?song=twinkle&hands=right&bars=1&section=1')
+  const chord = (n: number) => page.getByRole('button', { name: `chord ${n}`, exact: true })
+  const progress = page.getByTestId('song-progress')
+  const hint = page.getByTestId('play-hint')
+  const playCurrent = async () => {
+    const current = (await page.getByTestId('play').getAttribute('data-current')) ?? ''
+    await page.waitForTimeout(40)
+    await page.evaluate((ns) => ns.forEach((n) => (window as any).__midi.noteOn(n)), current.split(',').map(Number))
+  }
+  await chord(2).click()
+  await expect(page).toHaveURL(/loop=2-2/)
+  await expect(progress).toHaveText('0/1')
+  for (let round = 1; round <= 3; round++) {
+    await playCurrent()
+    await expect(hint).toContainText(`Round ${round}: 100%`)
+  }
+  await chord(3).click()
+  await expect(page).toHaveURL(/loop=2-3/)
+  await expect(progress).toHaveText('0/2')
+  await playStep(page)
+  await playStep(page)
+  await expect(hint).toContainText('Round 1: 100%')
+  await expect(progress).toHaveText('0/2')
+  await expect(page).toHaveURL(/section=1/)
+  await expect(page.getByRole('radio', { name: 'section 1', exact: true })).toHaveText('1')
+  await page.getByRole('button', { name: 'whole section' }).click()
+  await expect(page).not.toHaveURL(/loop=/)
+  await expect(progress).toHaveText('0/4')
+})
+
 test('whole score: every line of the staff, scrollable, following the song', async ({ page }) => {
   await mockMidi(page)
   await page.goto('/play?song=twinkle&hands=right')

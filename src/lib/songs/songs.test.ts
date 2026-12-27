@@ -2,7 +2,7 @@ import { Midi as MidiFile } from '@tonejs/midi'
 import { nameToMidi } from '../music/notes'
 import { BUILTIN_SONGS } from './builtin'
 import { accuracyOf, advance, createPlayer, LEAD_S, listen, PLAY_WINDOW_S, press } from './player'
-import { barsOfVoice, chordsToFreeLeftHand, parseVoice, sectionsOf, songFrom, startChoices, songFromMidi, stepsOf, stepsText, type SongNote } from './song'
+import { barsOfVoice, chordsToFreeLeftHand, loopAfterClick, loopOf, parseVoice, sectionsOf, songFrom, startChoices, songFromMidi, stepsOf, stepsText, type SongNote } from './song'
 
 const n = (name: string) => nameToMidi(name)!
 
@@ -72,6 +72,22 @@ describe('chords the right hand cannot reach', () => {
   it('stay right when they are in reach or the left hand is busy', () => {
     expect(leftOf('r C4+E4+G4:2', 'C3:3')).toEqual([[n('C3')]])
     expect(leftOf('B3+D4+F#4+F#5:2', 'G2:2')).toEqual([[n('G2')]])
+  })
+})
+
+describe('repeating a few chords', () => {
+  it('starts with one chord, grows to the one clicked, and narrows or clears from inside', () => {
+    const one = loopAfterClick(null, 2)
+    expect(one).toEqual({ first: 2, last: 2 })
+    expect(loopAfterClick(one, 3)).toEqual({ first: 2, last: 3 })
+    expect(loopAfterClick(one, 1)).toEqual({ first: 1, last: 2 })
+    expect(loopAfterClick({ first: 1, last: 4 }, 3)).toEqual({ first: 3, last: 3 })
+    expect(loopAfterClick(one, 2)).toBeNull()
+  })
+
+  it('ignores a range the section does not have', () => {
+    expect(loopOf('1-4', 4)).toEqual({ first: 1, last: 4 })
+    for (const bad of [undefined, '1-5', '0-2', '3-2', 'x']) expect(loopOf(bad, 4)).toBeNull()
   })
 })
 

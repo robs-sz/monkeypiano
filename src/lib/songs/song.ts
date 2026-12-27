@@ -146,6 +146,24 @@ export function sectionsOf(steps: SongStep[], bars: number[] | undefined, size: 
   return out
 }
 
+export interface Loop {
+  first: number
+  last: number
+}
+
+export function loopOf(text: string | undefined, count: number): Loop | null {
+  const [, a, b] = /^(\d+)-(\d+)$/.exec(text ?? '') ?? []
+  const [first, last] = [Number(a), Number(b)]
+  return first >= 1 && first <= last && last <= count ? { first, last } : null
+}
+
+export function loopAfterClick(loop: Loop | null, n: number): Loop | null {
+  if (!loop) return { first: n, last: n }
+  if (n < loop.first) return { ...loop, first: n }
+  if (n > loop.last) return { ...loop, last: n }
+  return loop.first === loop.last ? null : { first: n, last: n }
+}
+
 export function parseVoice(text: string, hand: Hand, bpm: number): SongNote[] {
   const beat = 60 / bpm
   const out: SongNote[] = []
