@@ -146,22 +146,33 @@ export function sectionsOf(steps: SongStep[], bars: number[] | undefined, size: 
   return out
 }
 
-export interface Loop {
-  first: number
-  last: number
+export const sectionNumbers = (value: number | string): number[] => String(value).split('_').map(Number).filter((n) => n > 0)
+
+export function toggleSection(value: number | string, n: number): number | string {
+  const on = sectionNumbers(value)
+  const next = on.includes(n) ? on.filter((x) => x !== n) : [...on, n].sort((a, b) => a - b)
+  return next.length > 1 ? next.join('_') : (next[0] ?? 0)
 }
 
-export function loopOf(text: string | undefined, count: number): Loop | null {
-  const [, a, b] = /^(\d+)-(\d+)$/.exec(text ?? '') ?? []
-  const [first, last] = [Number(a), Number(b)]
-  return first >= 1 && first <= last && last <= count ? { first, last } : null
-}
-
-export function loopAfterClick(loop: Loop | null, n: number): Loop | null {
-  if (!loop) return { first: n, last: n }
-  if (n < loop.first) return { ...loop, first: n }
-  if (n > loop.last) return { ...loop, last: n }
-  return loop.first === loop.last ? null : { first: n, last: n }
+export function joinSections(notes: SongNote[], steps: SongStep[], picked: Section[]) {
+  const copies = new Map<SongNote, SongNote>()
+  const joined: SongStep[] = []
+  const indices: number[] = []
+  let at = picked[0]?.start ?? 0
+  for (const sec of picked) {
+    const shift = sec.start - at
+    const move = (n: SongNote) => (shift ? { ...n, time: round(n.time - shift) } : n)
+    for (const n of notes) {
+      if (n.time >= sec.start - STEP_TOLERANCE_S && n.time < sec.end - STEP_TOLERANCE_S) copies.set(n, move(n))
+    }
+    for (let i = sec.from; i < sec.to; i++) {
+      const step = steps[i]!
+      indices.push(i)
+      joined.push({ time: round(step.time - shift), notes: step.notes.map((n) => copies.get(n) ?? move(n)) })
+    }
+    at += sec.end - sec.start
+  }
+  return { notes: [...copies.values()], steps: joined, indices, copies }
 }
 
 export function parseVoice(text: string, hand: Hand, bpm: number): SongNote[] {

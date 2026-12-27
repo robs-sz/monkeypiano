@@ -42,7 +42,7 @@ export function SongStaff({
   names: boolean
   fingers?: Fingering
   expanded: boolean
-  focus?: readonly [number, number]
+  focus?: readonly number[]
 }) {
   const perLine = Math.min(8, useNotesPerLine())
   const fontReady = useMusicFontReady()
@@ -76,7 +76,7 @@ export function SongStaff({
           el.classList.toggle('done', mark === 'hit')
           el.classList.toggle('missed', mark === 'slip' || mark === 'missed')
           el.classList.toggle('current', l * perLine + i === index)
-          el.classList.toggle('outside', !!focus && (l * perLine + i < focus[0] || l * perLine + i >= focus[1]))
+          el.classList.toggle('outside', !!focus && !focus.includes(l * perLine + i))
         }),
       )
       d.labelEls.forEach((el, i) => el.classList.toggle('current', l * perLine + i === index))

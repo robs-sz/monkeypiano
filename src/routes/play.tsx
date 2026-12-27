@@ -6,7 +6,6 @@ import { z } from 'zod'
 import { playTone, unlockAudio } from '../audio/audio'
 import { BarPicker } from '../components/BarPicker'
 import { Choice } from '../components/Choice'
-import { LoopPicker } from '../components/LoopPicker'
 import { Field } from '../components/OptionsPanel'
 import { Piano } from '../components/Piano'
 import { clefFor, SongStaff } from '../components/SongStaff'
@@ -36,7 +35,18 @@ import {
   type PlayerState,
 } from '../lib/songs/player'
 import { fingeringOf } from '../lib/songs/fingering'
-import { HAND_CHOICES, handPlays, loopOf, sectionsOf, songFrom, startChoices, stepsOf, stepsText } from '../lib/songs/song'
+import {
+  HAND_CHOICES,
+  handPlays,
+  joinSections,
+  sectionNumbers,
+  sectionsOf,
+  songFrom,
+  startChoices,
+  stepsOf,
+  stepsText,
+  toggleSection,
+} from '../lib/songs/song'
 import { restartAnimation } from '../lib/restartAnimation'
 
 const SPEEDS = [0.5, 0.75, 1] as const
@@ -72,8 +82,7 @@ export const Route = createFileRoute('/play')({
       .pipe(z.union([z.literal(1), z.literal(2), z.literal(4), z.literal(8)]))
       .default(4)
       .catch(4),
-    section: z.coerce.number().int().min(0).default(0).catch(0),
-    loop: z.string().optional().catch(undefined),
+    section: z.union([z.coerce.number().int().min(0), z.string().regex(/^\d+(_\d+)+$/)]).default(0).catch(0),
   }),
   loader: ({ context }) =>
     Promise.all([
@@ -121,7 +130,6 @@ function PlayPage() {
   const notes = song?.notes ?? []
   const steps = useMemo(() => stepsOf(notes, hands), [notes, hands])
   const fingering = useMemo(() => fingeringOf(notes), [notes])
-  const fingers = search.fingers === 'on' ? fingering : undefined
   const pitches = notes.map((n) => n.midi)
   const low = pitches.length ? Math.min(...pitches) : 60
   const high = pitches.length ? Math.max(...pitches) : 72
@@ -130,8 +138,18 @@ function PlayPage() {
   const clef = useMemo(() => clefFor(steps), [steps])
   const songKey = bestKey(search.song, `${mode}@${speed}`, hands)
   const sections = useMemo(() => sectionsOf(steps, song?.bars, search.bars), [steps, song, search.bars])
-  const sectionNo = search.section <= sections.length ? search.section : 0
-  const section = sectionNo ? sections[sectionNo - 1]! : null
+  const picked = useMemo(() => sectionNumbers(search.section).filter((n) => n <= sections.length), [search.section, sections.length])
+  const sectionNo = picked.length === 1 ? picked[0]! : 0
+  const joined = useMemo(
+    () => (picked.length ? joinSections(notes, steps, picked.map((n) => sections[n - 1]!)) : null),
+    [notes, steps, sections, picked],
+  )
+  const fingers = useMemo(() => {
+    if (search.fingers !== 'on') return undefined
+    const all = new Map(fingering)
+    joined?.copies.forEach((copy, n) => fingering.has(n) && all.set(copy, fingering.get(n)!))
+    return all
+  }, [search.fingers, fingering, joined])
   const sectionTabs = useRef<HTMLDivElement>(null)
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
   const [optionsOpen, setOptionsOpen] = useState(false)
@@ -148,14 +166,14 @@ function PlayPage() {
   useEffect(() => setHeaderSlot(document.getElementById('header-slot')), [])
   useEffect(() => {
     const tabs = sectionTabs.current
-    const active = tabs?.querySelector<HTMLElement>('[aria-checked="true"]')
-    if (!tabs || !active || active === tabs.firstElementChild) return
+    const active = tabs?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (picked.length > 1 || !tabs || !active || active === tabs.firstElementChild) return
     const pinned = (tabs.firstElementChild as HTMLElement).offsetWidth
     const left = active.offsetLeft
     if (left < tabs.scrollLeft + pinned || left + active.offsetWidth > tabs.scrollLeft + tabs.clientWidth) {
       tabs.scrollTo({ left: left - (tabs.clientWidth + pinned) / 2 + active.offsetWidth / 2, behavior: 'smooth' })
     }
-  }, [sectionNo, sections.length])
+  }, [picked, sections.length])
   useEffect(() => {
     const tabs = sectionTabs.current
     if (!tabs) return
@@ -179,17 +197,9 @@ function PlayPage() {
       tabs.removeEventListener('wheel', wheel)
     }
   }, [sections.length])
-  const key = section ? sectionBestKey(songKey, search.bars, sectionNo) : songKey
-  const loop = useMemo(() => (section ? loopOf(search.loop, section.to - section.from) : null), [section, search.loop])
-  const from = section ? section.from + (loop ? loop.first - 1 : 0) : 0
-  const to = section ? (loop ? section.from + loop.last : section.to) : steps.length
-  const playSteps = useMemo(() => steps.slice(from, to), [steps, from, to])
-  const playNotes = useMemo(() => {
-    if (!section) return notes
-    const begin = from === section.from ? section.start : steps[from]!.time
-    const end = to === section.to ? section.end : steps[to]!.time
-    return notes.filter((n) => n.time >= begin - 0.03 && n.time < end - 0.03)
-  }, [notes, steps, section, from, to])
+  const key = sectionNo ? sectionBestKey(songKey, search.bars, sectionNo) : songKey
+  const playSteps = joined?.steps ?? steps
+  const playNotes = joined?.notes ?? notes
   const rounds = useRef(0)
   const [sectionResult, setSectionResult] = useState<string | null>(null)
 
@@ -289,21 +299,13 @@ function PlayPage() {
     return () => cancelAnimationFrame(id)
   }, [playNotes, hands, speed, set, fingers])
 
-  const setSearch = (patch: Partial<typeof search>) => {
-    const otherSteps = 'section' in patch || 'bars' in patch || 'hands' in patch
-    void navigate({ search: { ...search, ...(otherSteps && { loop: undefined }), ...patch }, replace: true })
-  }
+  const setSearch = (patch: Partial<typeof search>) => void navigate({ search: { ...search, ...patch }, replace: true })
   const setSearchRef = useRef(setSearch)
   setSearchRef.current = setSearch
   const pickSection = (patch: Partial<typeof search>) => {
+    rounds.current = 0
     setSectionResult(null)
     setSearch(patch)
-  }
-
-  const pickLoop = (next: string | undefined) => {
-    rounds.current = 0
-    autoStart.current = mode === 'wait'
-    pickSection({ loop: next })
   }
 
   const savedFor = useRef<PlayerState | null>(null)
@@ -312,9 +314,9 @@ function PlayPage() {
     if (state.current.listening) return restart()
     savedFor.current = state.current
     const accuracy = accuracyOf(state.current)
-    if (loop) {
+    if (picked.length > 1) {
       rounds.current++
-      setSectionResult(`Round ${rounds.current}: ${accuracy}%. Again, or click the next chord to add it.`)
+      setSectionResult(`Sections ${picked.join(' + ')}, round ${rounds.current}: ${accuracy}%. Again.`)
       autoStart.current = true
       return restart()
     }
@@ -332,7 +334,7 @@ function PlayPage() {
     autoStart.current = true
     if (passed && !last) setSearchRef.current({ section: sectionNo + 1 })
     else restart()
-  }, [ui.status, key, saveBest, restart, sectionNo, sections.length, loop])
+  }, [ui.status, key, saveBest, restart, sectionNo, sections.length, picked])
 
   if (!song) {
     return (
@@ -364,23 +366,23 @@ function PlayPage() {
         </h1>
         <div className="quick" data-testid="sections">
           <span className="control-label">practise</span>
-          <div className="choice section-tabs" role="radiogroup" aria-label="section" ref={sectionTabs}>
+          <div className="choice section-tabs" role="group" aria-label="sections" ref={sectionTabs}>
             {[0, ...sections.map((_, i) => i + 1)].map((n) => {
               const sec = n ? sections[n - 1]! : null
               const b = n ? bests[sectionBestKey(songKey, search.bars, n)] : bests[songKey]
               const learned = n > 0 && b !== undefined && b >= SECTION_PASS
               const bars = sec ? (sec.firstBar === sec.lastBar ? `bar ${sec.firstBar}` : `bars ${sec.firstBar}–${sec.lastBar}`) : 'whole song'
+              const on = n ? picked.includes(n) : picked.length === 0
               return (
                 <button
                   key={n}
                   type="button"
-                  role="radio"
-                  aria-checked={n === sectionNo}
+                  aria-pressed={on}
                   aria-label={n ? `section ${n}` : 'whole song'}
                   title={b === undefined ? bars : `${bars} · best ${b}%`}
-                  className={['opt', n === sectionNo && 'active', learned && 'learned'].filter(Boolean).join(' ')}
+                  className={['opt', on && 'active', learned && 'learned'].filter(Boolean).join(' ')}
                   onClick={(e) => {
-                    pickSection({ section: n })
+                    pickSection({ section: n ? toggleSection(picked.join('_'), n) : 0 })
                     e.currentTarget.blur()
                   }}
                 >
@@ -403,10 +405,6 @@ function PlayPage() {
           </button>
         </div>
       </div>
-
-      {section && (
-        <LoopPicker steps={steps.slice(section.from, section.to)} loop={loop} names={names} onChange={pickLoop} />
-      )}
 
       {optionsOpen && (
         <section className="options" id="play-options" aria-label="song options" data-testid="play-options">
@@ -496,7 +494,7 @@ function PlayPage() {
             className="listen"
             data-testid="listen"
             aria-pressed={ui.listening}
-            title={ui.listening ? 'Stop, back to the start, your turn' : 'Hear the song (or section, or repeated chords) played for you'}
+            title={ui.listening ? 'Stop, back to the start, your turn' : 'Hear the song (or the sections you picked) played for you'}
             onClick={(e) => {
               if (ui.listening) restart()
               else startListening()
@@ -519,7 +517,7 @@ function PlayPage() {
         {mode === 'play' && ui.misses > 0 && <span className="err">{ui.misses} missed</span>}
       </div>
 
-      {ui.status === 'finished' && !section ? (
+      {ui.status === 'finished' && !joined ? (
         <section className="song-done" data-testid="song-done">
           <h2>
             {accuracy}% {best !== undefined && best <= accuracy ? '· your best at this setting' : ''}
@@ -542,12 +540,12 @@ function PlayPage() {
       ) : (
         search.staff === 'on' && (
           <SongStaff
-            {...(search.score === 'on' && section
+            {...(search.score === 'on' && joined
               ? {
                   steps,
-                  index: from + ui.index,
-                  marks: [...Array<undefined>(from), ...ui.marks],
-                  focus: [from, to] as const,
+                  index: joined.indices[ui.index] ?? joined.indices.at(-1) ?? 0,
+                  marks: steps.map((_, i) => ui.marks[joined.indices.indexOf(i)]),
+                  focus: joined.indices,
                 }
               : { steps: playSteps, index: ui.index, marks: ui.marks })}
             clef={clef}

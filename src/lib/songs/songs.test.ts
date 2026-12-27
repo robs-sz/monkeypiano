@@ -2,7 +2,7 @@ import { Midi as MidiFile } from '@tonejs/midi'
 import { nameToMidi } from '../music/notes'
 import { BUILTIN_SONGS } from './builtin'
 import { accuracyOf, advance, createPlayer, LEAD_S, listen, PLAY_WINDOW_S, press } from './player'
-import { barsOfVoice, chordsToFreeLeftHand, loopAfterClick, loopOf, parseVoice, sectionsOf, songFrom, startChoices, songFromMidi, stepsOf, stepsText, type SongNote } from './song'
+import { barsOfVoice, chordsToFreeLeftHand, joinSections, parseVoice, sectionsOf, songFrom, startChoices, songFromMidi, stepsOf, stepsText, toggleSection, type SongNote } from './song'
 
 const n = (name: string) => nameToMidi(name)!
 
@@ -75,22 +75,6 @@ describe('chords the right hand cannot reach', () => {
   })
 })
 
-describe('repeating a few chords', () => {
-  it('starts with one chord, grows to the one clicked, and narrows or clears from inside', () => {
-    const one = loopAfterClick(null, 2)
-    expect(one).toEqual({ first: 2, last: 2 })
-    expect(loopAfterClick(one, 3)).toEqual({ first: 2, last: 3 })
-    expect(loopAfterClick(one, 1)).toEqual({ first: 1, last: 2 })
-    expect(loopAfterClick({ first: 1, last: 4 }, 3)).toEqual({ first: 3, last: 3 })
-    expect(loopAfterClick(one, 2)).toBeNull()
-  })
-
-  it('ignores a range the section does not have', () => {
-    expect(loopOf('1-4', 4)).toEqual({ first: 1, last: 4 })
-    for (const bad of [undefined, '1-5', '0-2', '3-2', 'x']) expect(loopOf(bad, 4)).toBeNull()
-  })
-})
-
 describe('bars and sections', () => {
   it('finds bar lines in a voice, joining a pickup to the first bar', () => {
     expect(barsOfVoice('C4 D4 E4 F4 | G4:4 |', 60)).toEqual([0, 4])
@@ -129,6 +113,32 @@ describe('bars and sections', () => {
     file.addTrack().addNote({ midi: 60, time: 3, duration: 1 }).addNote({ midi: 62, time: 4.5, duration: 1 })
     const song = songFromMidi(file.toArray().buffer as ArrayBuffer, 'x.mid')
     expect(song.bars).toEqual([-1, 1])})
+})
+
+describe('several sections at once', () => {
+  it('turns sections on and off, in song order', () => {
+    expect(toggleSection(0, 2)).toBe(2)
+    expect(toggleSection(2, 1)).toBe('1_2')
+    expect(toggleSection('1_2', 5)).toBe('1_2_5')
+    expect(toggleSection('1_2', 1)).toBe(2)
+    expect(toggleSection(2, 2)).toBe(0)
+  })
+
+  it('plays them back to back, with no gap where a section is left out', () => {
+    const text = 'C4 D4 | E4 F4 | G4 A4'
+    const notes = parseVoice(text, 'right', 60)
+    const steps = stepsOf(notes, 'both')
+    const sections = sectionsOf(steps, barsOfVoice(text, 60), 1)
+    const joined = joinSections(notes, steps, [sections[0]!, sections[2]!])
+    expect(joined.steps.map((s) => [s.notes[0]!.midi, s.time])).toEqual([
+      [n('C4'), 0],
+      [n('D4'), 1],
+      [n('G4'), 2],
+      [n('A4'), 3],
+    ])
+    expect(joined.indices).toEqual([0, 1, 4, 5])
+    expect(joined.notes).toEqual(joined.steps.flatMap((s) => s.notes))
+  })
 })
 
 describe('start point', () => {
